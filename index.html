@@ -686,7 +686,7 @@ header.top .pill,.top .pill{
 <header class="top"><div><div class="brand" id="topBrand">GASTOS 2.0</div><div class="sub" id="topSubtitle">Tus cuentas, claras y ordenadas</div></div><span class="pill">MI CONTROL</span></header>
 
 <section class="page active" id="page-expenses">
-  <div class="summary"><div class="eyebrow">TOTAL DE MIS GASTOS</div><div class="total" id="total">$ 0</div><div class="stats"><div class="stat"><small>Ya pagaste</small><strong id="paid">$ 0</strong></div><div class="stat"><small>Te falta pagar</small><strong id="remaining">$ 0</strong></div></div></div>
+  <div class="summary"><div class="eyebrow">TOTAL MENSUAL DE MIS GASTOS</div><div class="total" id="total">$ 0</div><div class="stats"><div class="stat"><small>Cuotas ya pagadas</small><strong id="paid">$ 0</strong></div><div class="stat"><small>Saldo total pendiente</small><strong id="remaining">$ 0</strong></div></div></div>
   <h1>Mis gastos</h1><div class="sub">Agregá tus gastos y controlá cada cuota.</div>
   <section class="card" style="margin-top:13px"><form id="expenseForm" novalidate>
     <div class="formgrid">
@@ -828,12 +828,13 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 function paidParts(e){return Array.isArray(e.parts)?e.parts.filter(Boolean).length:0}
 function partsCount(e){return Array.isArray(e.parts)&&e.parts.length?e.parts.length:1}
 function totalOf(e){return Number(e.amount)||0}
+function monthlyAmount(e){if(e.kind!=="installments")return totalOf(e);const saved=Number(e.installmentAmount);if(Number.isFinite(saved)&&saved>0)return saved;return totalOf(e)/partsCount(e)}
 function paidOf(e){if(e.kind==="once")return e.parts&&e.parts[0]?totalOf(e):0;return totalOf(e)*paidParts(e)/partsCount(e)}
 function isPaid(e){return paidParts(e)>=partsCount(e)}
 function create(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
 function refreshAll(){renderExpenses();renderMonth();renderStats()}
 function renderExpenses(){
- const total=expenses.reduce((s,e)=>s+totalOf(e),0),paid=expenses.reduce((s,e)=>s+paidOf(e),0);
+ const total=expenses.reduce((s,e)=>s+monthlyAmount(e),0),paid=expenses.reduce((s,e)=>s+paidOf(e),0);
  $("total").textContent=money(total);$("paid").textContent=money(paid);$("remaining").textContent=money(Math.max(0,total-paid));
  // Orden manual persistente. Los gastos antiguos se inicializan en orden de carga.
  if(expenses.some(e=>!Number.isFinite(Number(e.sortOrder)))){
@@ -851,7 +852,7 @@ function renderExpenses(){
   if(!Array.isArray(e.parts)||!e.parts.length)e.parts=[false];
   const card=create("div","card"),row=create("div","expense"),check=create("input","roundcheck");check.type="checkbox";check.checked=isPaid(e);check.setAttribute("aria-label","Marcar gasto pagado");
   check.addEventListener("change",()=>{e.parts=e.parts.map(()=>check.checked);saveExpenses();refreshAll()});
-  const content=create("div","expensecontent"),line=create("div","linebetween");line.append(create("div","expense-name",e.name),create("div","amount",money(e.amount)));content.append(line);
+  const content=create("div","expensecontent"),line=create("div","linebetween");line.append(create("div","expense-name",e.name),create("div","amount",money(monthlyAmount(e))));content.append(line);
   let meta=e.category||"Otros gastos";meta+=" · "+(e.kind==="installments"?`${paidParts(e)}/${partsCount(e)} cuotas pagadas`:e.kind==="recurring"?"Gasto fijo mensual":isPaid(e)?"Pagado":"Pendiente");if(e.due)meta+=" · Vence "+new Date(e.due+"T12:00:00").toLocaleDateString("es-AR");content.append(create("div","meta",meta));
   if(e.kind==="installments"){
    const parts=create("div","parts");parts.style.setProperty("display","flex","important");parts.style.setProperty("flex-wrap","wrap","important");parts.style.setProperty("align-items","center","important");parts.style.setProperty("gap","8px","important");parts.style.setProperty("margin-top","12px","important");parts.style.setProperty("padding-top","10px","important");parts.style.setProperty("border-top","1px solid #68758b","important");e.parts.forEach((val,i)=>{const label=create("label","part"),cb=create("input"),partText=create("span","",`Cuota ${i+1}`);
@@ -881,9 +882,10 @@ function renderExpenses(){
 }
 function editExpense(e){
  const name=prompt("Nombre del gasto:",e.name);if(name===null)return;
- const amountText=prompt("Importe total del gasto:",String(e.amount));if(amountText===null)return;
+ const initialAmount=e.kind==="installments"?monthlyAmount(e):totalOf(e);
+ const amountText=prompt(e.kind==="installments"?"Importe de cada cuota mensual:":"Importe del gasto:",String(initialAmount));if(amountText===null)return;
  const amount=parseMoney(amountText);if(!name.trim()||!Number.isSafeInteger(amount)||amount<=0){alert("Ingresá un nombre y un importe válido.");return}
- e.name=name.trim();e.amount=amount;
+ e.name=name.trim();if(e.kind==="installments"){e.installmentAmount=amount;e.amount=amount*partsCount(e)}else{e.amount=amount;}
  const category=prompt("Categoría (Tarjetas de crédito, Servicios, Cuotas y préstamos, Alquiler, Suscripciones, Otros gastos):",e.category||"Otros gastos");if(category!==null&&category.trim())e.category=category.trim();
  saveExpenses();refreshAll()
 }
@@ -1045,17 +1047,17 @@ document.addEventListener("visibilitychange",()=>{
 });
 
 function renderMonth(){
- const month=$("monthPicker").value||currentMonth();const items=expenses.filter(e=>monthOfDate(e.due||e.createdAt)===month);const total=items.reduce((s,e)=>s+totalOf(e),0),paid=items.reduce((s,e)=>s+paidOf(e),0);
+ const month=$("monthPicker").value||currentMonth();const items=expenses.filter(e=>monthOfDate(e.due||e.createdAt)===month);const total=items.reduce((s,e)=>s+monthlyAmount(e),0),paid=items.reduce((s,e)=>s+paidOf(e),0);
  $("monthTotal").textContent=money(total);$("monthPaid").textContent=money(paid);$("monthPending").textContent=money(Math.max(0,total-paid));$("monthDueCount").textContent=items.filter(e=>e.due&&monthOfDate(e.due)===month&&!isPaid(e)).length;
  const list=$("monthList");list.replaceChildren();if(!items.length){list.append(create("div","card empty","No hay gastos registrados para este mes."));return}
- items.sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).forEach(e=>{const c=create("div","card"),r=create("div","linebetween");r.append(create("strong","",e.name),create("strong","",money(e.amount)));c.append(r,create("div","meta",`${e.due?"Vence "+new Date(e.due+"T12:00:00").toLocaleDateString("es-AR"):"Sin vencimiento"} · ${isPaid(e)?"Pagado":"Pendiente"}`));list.append(c)})
+ items.sort((a,b)=>(a.due||"9999").localeCompare(b.due||"9999")).forEach(e=>{const c=create("div","card"),r=create("div","linebetween");r.append(create("strong","",e.name),create("strong","",money(monthlyAmount(e))));c.append(r,create("div","meta",`${e.due?"Vence "+new Date(e.due+"T12:00:00").toLocaleDateString("es-AR"):"Sin vencimiento"} · ${isPaid(e)?"Pagado":"Pendiente"}`));list.append(c)})
 }
 function renderStats(){
- const month=$("statsMonth").value||currentMonth();const items=expenses.filter(e=>monthOfDate(e.due||e.createdAt)===month),total=items.reduce((s,e)=>s+totalOf(e),0);$("statsTotal").textContent=money(total);
- const by={};items.forEach(e=>by[e.category||"Otros gastos"]=(by[e.category||"Otros gastos"]||0)+totalOf(e));
+ const month=$("statsMonth").value||currentMonth();const items=expenses.filter(e=>monthOfDate(e.due||e.createdAt)===month),total=items.reduce((s,e)=>s+monthlyAmount(e),0);$("statsTotal").textContent=money(total);
+ const by={};items.forEach(e=>by[e.category||"Otros gastos"]=(by[e.category||"Otros gastos"]||0)+monthlyAmount(e));
  const chart=$("categoryChart");chart.replaceChildren();const entries=Object.entries(by).sort((a,b)=>b[1]-a[1]);if(!entries.length)chart.append(create("div","empty","Todavía no hay datos para este mes."));
  entries.forEach(([cat,val])=>{const row=create("div","chartrow"),label=create("div","cat",cat),bar=create("div","chartbar"),span=create("span");span.style.width=(total?Math.max(2,val/total*100):0)+"%";bar.append(span);row.append(label,bar,create("div","num",money(val)));chart.append(row)});
- const monthly=$("monthlyChart");monthly.replaceChildren();const totals={};expenses.forEach(e=>{const m=monthOfDate(e.due||e.createdAt);totals[m]=(totals[m]||0)+totalOf(e)});const keys=Object.keys(totals).sort().slice(-6);const max=Math.max(1,...keys.map(k=>totals[k]));if(!keys.length)monthly.append(create("div","empty","Todavía no hay datos para comparar."));
+ const monthly=$("monthlyChart");monthly.replaceChildren();const totals={};expenses.forEach(e=>{const m=monthOfDate(e.due||e.createdAt);totals[m]=(totals[m]||0)+monthlyAmount(e)});const keys=Object.keys(totals).sort().slice(-6);const max=Math.max(1,...keys.map(k=>totals[k]));if(!keys.length)monthly.append(create("div","empty","Todavía no hay datos para comparar."));
  keys.forEach(k=>{const row=create("div","chartrow"),label=create("div","cat",new Date(k+"-15T12:00:00").toLocaleDateString("es-AR",{month:"short",year:"2-digit"})),bar=create("div","chartbar"),span=create("span");span.style.width=(totals[k]/max*100)+"%";bar.append(span);row.append(label,bar,create("div","num",money(totals[k])));monthly.append(row)})
 }
 $("monthPicker").value=currentMonth();$("statsMonth").value=currentMonth();$("monthPicker").addEventListener("change",renderMonth);$("statsMonth").addEventListener("change",renderStats);
