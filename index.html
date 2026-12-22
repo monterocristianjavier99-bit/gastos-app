@@ -740,6 +740,13 @@ header.top .pill,.top .pill{
   background:#202634!important;color:#fff!important;border:1px solid #748198!important;
 }
 
+
+/* Tema oscuro aplicado directamente al panel de edición */
+#page-bills #payerEditor.payer-editor-dark,#page-bills #payerEditor.payer-editor-dark:not(.hide){background:#39445a!important;background-color:#39445a!important;color:#ffffff!important}
+#page-bills #payerEditor.payer-editor-dark .payer-editor-row{background-color:#39445a!important}
+#page-bills #payerEditor.payer-editor-dark .payer-editor-name,#page-bills #payerEditor.payer-editor-dark .payer-editor-head strong{color:#ffffff!important}
+#page-bills #payerEditor.payer-editor-dark .payer-editor-head span{color:#d1d8e3!important}
+
 </style>
 
 <style id="fix-completed-expense-card">
@@ -815,8 +822,8 @@ header.top .pill,.top .pill{
   <p class="hint">Cargá los importes de cada servicio. La distribución entre personas se configura desde «Editar quién paga».</p>
   <div class="card bills-onebox">
     <div class="linebetween"><strong>Planilla de servicios</strong><button class="btn outline small" type="button" id="editPayersBtn">⚙️ Editar quién paga</button></div>
-    <div class="payer-editor hide" id="payerEditor">
-      <div class="payer-editor-head"><strong>Responsables de cada servicio</strong><span>Elegí quién se hace cargo de cada factura.</span></div>
+    <div class="payer-editor payer-editor-dark hide" id="payerEditor" style="background-color:#39445a !important;color:#ffffff !important;border:1px solid #65728a !important;border-radius:14px !important;padding:14px !important;box-shadow:0 8px 22px rgba(0,0,0,.22) !important;">
+      <div class="payer-editor-head"><strong style="color:#ffffff !important">Responsables de cada servicio</strong><span style="color:#d1d8e3 !important">Elegí quién se hace cargo de cada factura.</span></div>
       <div id="payerEditorRows"></div>
       <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">Guardar responsables</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div>
     </div>
@@ -1126,6 +1133,7 @@ function renderPayerEditor(){
  const panel=$("payerEditor");
  if(panel){
   panel.style.setProperty("background","#39445a","important");
+  panel.style.setProperty("background-color","#39445a","important");
   panel.style.setProperty("color","#f7f9fc","important");
   panel.style.setProperty("border","1px solid #65728a","important");
   panel.style.setProperty("border-radius","14px","important");
@@ -1138,7 +1146,7 @@ function renderPayerEditor(){
  const box=$("payerEditorRows");if(!box)return;box.replaceChildren();
  bills.forEach(b=>{
   const row=create("div","payer-editor-row"),name=create("div","payer-editor-name",b.name||"SERVICIO");
-  row.style.setProperty("background","transparent","important");
+  row.style.setProperty("background-color","#39445a","important");
   row.style.setProperty("border-bottom","1px solid #59667d","important");
   name.style.setProperty("color","#ffffff","important");
   name.style.setProperty("opacity","1","important");
