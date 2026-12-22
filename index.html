@@ -239,8 +239,16 @@ nav button.active,.bottom-nav .active,.tabbar .active{
 #page-bills .bill-table input:focus{outline:0;border-color:#69758a;box-shadow:0 0 0 3px rgba(57,68,90,.12)}
 #page-bills .bill-table .money-input{text-align:right;font-variant-numeric:tabular-nums}
 #page-bills .bill-table .name-input{font-weight:750}
-#page-bills .bill-table .payer-select{display:block;width:100%;margin-top:4px;padding:6px 2px;font-size:clamp(9px,1vw,11px);font-weight:650;border-radius:7px;background:#202634!important;color:#fff!important;border:1px solid #647087!important;color-scheme:dark}
 
+#page-bills .payer-editor{margin:12px 0;padding:13px;border:1px solid var(--bill-line);border-radius:12px;background:#f7f8fb;color:var(--bill-ink)}
+#page-bills .payer-editor-head{display:flex;flex-direction:column;gap:3px;margin-bottom:9px}
+#page-bills .payer-editor-head strong{font-size:13px;color:var(--bill-slate)}
+#page-bills .payer-editor-head span{font-size:11px;color:var(--bill-muted)}
+#page-bills .payer-editor-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;gap:9px;padding:8px 0;border-bottom:1px solid var(--bill-line)}
+#page-bills .payer-editor-name{font-size:12px;font-weight:750;overflow-wrap:anywhere}
+#page-bills .payer-editor-select{width:100%;min-width:0;padding:9px;border:1px solid var(--bill-line);border-radius:8px;background:#fff;color:var(--bill-ink);font-size:12px;font-weight:650}
+#page-bills #editPayersBtn{width:auto;flex:0 0 auto;white-space:nowrap}
+@media(max-width:390px){#page-bills #editPayersBtn{font-size:10px;padding:7px 8px}.payer-editor-row{grid-template-columns:1fr}}
 #page-bills .share-chip{border-color:#e4e8ef;background:#f4f6f9;border-radius:6px;padding:5px 4px;color:var(--bill-ink)}
 #page-bills .share-chip b{color:var(--bill-ink);font-size:10px;font-variant-numeric:tabular-nums}
 #page-bills .split-note{color:var(--bill-muted)}
@@ -717,9 +725,14 @@ header.top .pill,.top .pill{
     <button class="btn secondary small" type="button" id="addBill">＋ Servicio</button>
   </div>
 </div>
-  <p class="hint">Ingresá el importe de cada factura y elegí quién la paga. Los importes quedan guardados por mes y los servicios se conservan para los meses siguientes.</p>
+  <p class="hint">Cargá los importes de cada servicio. La distribución entre personas se configura desde «Editar quién paga».</p>
   <div class="card bills-onebox">
-    <div class="linebetween"><strong>Planilla de servicios</strong><span class="sub">Importes en pesos</span></div>
+    <div class="linebetween"><strong>Planilla de servicios</strong><button class="btn outline small" type="button" id="editPayersBtn">⚙️ Editar quién paga</button></div>
+    <div class="payer-editor hide" id="payerEditor">
+      <div class="payer-editor-head"><strong>Responsables de cada servicio</strong><span>Elegí quién se hace cargo de cada factura.</span></div>
+      <div id="payerEditorRows"></div>
+      <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">Guardar responsables</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div>
+    </div>
     <div class="bill-table-wrap" style="margin-top:7px"><table class="bill-table"><thead><tr><th>Servicio</th><th>Total $</th><th>Laura $</th><th>Ferchu $</th><th>Belu + Kiki $</th><th></th></tr></thead><tbody id="billRows"></tbody></table></div>
     <div class="summary-heading">TOTAL DE CADA PERSONA</div>
     <div id="peopleSummary" class="people-summary"></div>
@@ -984,20 +997,16 @@ function renderBills(){
  bills.forEach((b,index)=>{
   const tr=create("tr"),td1=create("td"),td2=create("td"),td3=create("td"),td4=create("td"),td5=create("td"),td6=create("td");
   const name=create("input","name-input");name.value=b.name;name.setAttribute("aria-label","Nombre del servicio");name.addEventListener("change",()=>{b.name=name.value.trim()||"SERVICIO";saveBillData();renderBills()});
-  const payer=create("select","payer-select");payer.setAttribute("aria-label","Quién paga "+b.name);
-  [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"],["three","3 iguales"],["four","4 partes"],["triple","Ferchu 1/3 + Belu 2/3"]].forEach(([value,label])=>{const opt=create("option","",label);opt.value=value;payer.append(opt)});
-  payer.value=["laura","ferchu","belu","three","four","triple"].includes(b.rule)?b.rule:"laura";
-  payer.addEventListener("change",()=>{b.rule=payer.value;saveBillData();renderShareCells();updateBillTotals()});
   const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?Number(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{const d=digits(amount.value);b.amount=d?Number(d):0;amount.value=Number(d||0).toLocaleString("es-AR");saveBillData();updateBillTotals();renderShareCells()});
   const shares=create("div","share-list");shares.dataset.billId=b.id;
   const del=create("button","btn outline small","×");del.setAttribute("aria-label","Eliminar servicio");del.addEventListener("click",()=>{if(confirm("¿Eliminar "+b.name+"?")){bills=bills.filter(x=>x.id!==b.id);saveBillData();renderBills()}});
-  td1.append(name,payer);td2.append(amount);td3.className="share-cell";td4.className="share-cell";td5.className="share-cell";
+  td1.append(name);td2.append(amount);td3.className="share-cell";td4.className="share-cell";td5.className="share-cell";
   const laura=create("div","share-list");laura.dataset.billId=b.id;laura.dataset.person="laura";
   const ferchu=create("div","share-list");ferchu.dataset.billId=b.id;ferchu.dataset.person="ferchu";
   const belu=create("div","share-list");belu.dataset.billId=b.id;belu.dataset.person="belu";
   td3.append(laura);td4.append(ferchu);td5.append(belu);td6.append(del);tr.append(td1,td2,td3,td4,td5,td6);tbody.append(tr)
  });
- renderShareCells();updateBillTotals();renderBillHistory()
+ renderShareCells();updateBillTotals();renderBillHistory();renderPayerEditor()
  // Navegación con teclado en la planilla: Enter baja; flechas recorren las casillas.
  tbody.onkeydown=function(ev){
   const target=ev.target;
@@ -1026,6 +1035,30 @@ function renderBills(){
 function renderShareCells(){
  document.querySelectorAll(".share-list").forEach(box=>{const b=bills.find(x=>x.id===box.dataset.billId);if(!b)return;const d=distribution(b);const person=box.dataset.person;box.replaceChildren();const v=d[person]||0;box.append(create("span","",v?money(v).replace("$ ",""):"—"))})
 }
+function renderPayerEditor(){
+ const box=$("payerEditorRows");if(!box)return;box.replaceChildren();
+ bills.forEach(b=>{
+  const row=create("div","payer-editor-row"),name=create("div","payer-editor-name",b.name||"SERVICIO");
+  const select=create("select","payer-editor-select");select.dataset.billId=b.id;
+  [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"],["three","Tres partes iguales"],["four","Laura 1/4 · Ferchu 1/4 · Belu 1/2"],["triple","Ferchu 1/3 · Belu 2/3"]].forEach(([value,label])=>{const opt=create("option","",label);opt.value=value;select.append(opt)});
+  select.value=["laura","ferchu","belu","three","four","triple"].includes(b.rule)?b.rule:"laura";
+  row.append(name,select);box.append(row);
+ });
+}
+function savePayerAssignments(){
+ document.querySelectorAll(".payer-editor-select").forEach(select=>{
+  const b=bills.find(x=>x.id===select.dataset.billId);if(b)b.rule=select.value;
+ });
+ billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura"}));
+ try{localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));saveBillMonth();renderShareCells();updateBillTotals();renderBillHistory();$("billNotice").textContent="✓ Responsables guardados correctamente.";}
+ catch(e){$("billNotice").textContent="No se pudieron guardar los responsables.";}
+}
+$("editPayersBtn").addEventListener("click",()=>{
+ renderPayerEditor();$("payerEditor").classList.toggle("hide");
+ $("editPayersBtn").textContent=$("payerEditor").classList.contains("hide")?"⚙️ Editar quién paga":"✕ Cerrar edición";
+});
+$("savePayersBtn").addEventListener("click",()=>{savePayerAssignments();$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";});
+$("cancelPayersBtn").addEventListener("click",()=>{$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";renderPayerEditor();});
 function distribution(b){
  const amount=Number(b.amount)||0;
  if(b.rule==="laura")return {laura:amount,ferchu:0,belu:0};
