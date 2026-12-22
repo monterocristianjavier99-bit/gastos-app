@@ -692,6 +692,54 @@ header.top .pill,.top .pill{
   border:1px solid #748198!important;
 }
 
+
+/* FIX DEFINITIVO: panel de responsables siempre oscuro */
+#page-bills #payerEditor,
+#page-bills #payerEditor:not(.hide),
+#page-bills .bills-onebox #payerEditor{
+  display:block;
+  background:#39445a!important;
+  color:#f7f9fc!important;
+  border:1px solid #65728a!important;
+  border-radius:14px!important;
+  padding:14px!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.22)!important;
+}
+#page-bills #payerEditor.hide{display:none!important}
+#page-bills #payerEditor .payer-editor-head strong,
+#page-bills #payerEditor .payer-editor-name{
+  color:#ffffff!important;
+  opacity:1!important;
+  text-shadow:none!important;
+}
+#page-bills #payerEditor .payer-editor-head span{
+  color:#d1d8e3!important;
+  opacity:1!important;
+}
+#page-bills #payerEditor .payer-editor-row{
+  background:transparent!important;
+  border-bottom:1px solid #59667d!important;
+}
+#page-bills #payerEditor select,
+#page-bills #payerEditor .payer-editor-select{
+  background-color:#202634!important;
+  color:#ffffff!important;
+  -webkit-text-fill-color:#ffffff!important;
+  border:1px solid #748198!important;
+  border-radius:9px!important;
+  color-scheme:dark!important;
+}
+#page-bills #payerEditor select option{
+  background-color:#202634!important;
+  color:#ffffff!important;
+}
+#page-bills #payerEditor #savePayersBtn{
+  background:#64738c!important;color:#fff!important;border:1px solid #8492a8!important;
+}
+#page-bills #payerEditor #cancelPayersBtn{
+  background:#202634!important;color:#fff!important;border:1px solid #748198!important;
+}
+
 </style>
 
 <style id="fix-completed-expense-card">
@@ -1075,10 +1123,31 @@ function renderShareCells(){
  document.querySelectorAll(".share-list").forEach(box=>{const b=bills.find(x=>x.id===box.dataset.billId);if(!b)return;const d=distribution(b);const person=box.dataset.person;box.replaceChildren();const v=d[person]||0;box.append(create("span","",v?money(v).replace("$ ",""):"—"))})
 }
 function renderPayerEditor(){
+ const panel=$("payerEditor");
+ if(panel){
+  panel.style.setProperty("background","#39445a","important");
+  panel.style.setProperty("color","#f7f9fc","important");
+  panel.style.setProperty("border","1px solid #65728a","important");
+  panel.style.setProperty("border-radius","14px","important");
+  panel.style.setProperty("padding","14px","important");
+ }
+ const head=panel?.querySelector(".payer-editor-head strong");
+ const sub=panel?.querySelector(".payer-editor-head span");
+ if(head)head.style.setProperty("color","#ffffff","important");
+ if(sub)sub.style.setProperty("color","#d1d8e3","important");
  const box=$("payerEditorRows");if(!box)return;box.replaceChildren();
  bills.forEach(b=>{
   const row=create("div","payer-editor-row"),name=create("div","payer-editor-name",b.name||"SERVICIO");
+  row.style.setProperty("background","transparent","important");
+  row.style.setProperty("border-bottom","1px solid #59667d","important");
+  name.style.setProperty("color","#ffffff","important");
+  name.style.setProperty("opacity","1","important");
   const select=create("select","payer-editor-select");select.dataset.billId=b.id;
+  select.style.setProperty("background-color","#202634","important");
+  select.style.setProperty("color","#ffffff","important");
+  select.style.setProperty("-webkit-text-fill-color","#ffffff","important");
+  select.style.setProperty("border","1px solid #748198","important");
+  select.style.setProperty("color-scheme","dark","important");
   [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"],["three","Tres partes iguales"],["four","Laura 1/4 · Ferchu 1/4 · Belu 1/2"],["triple","Ferchu 1/3 · Belu 2/3"]].forEach(([value,label])=>{const opt=create("option","",label);opt.value=value;select.append(opt)});
   select.value=["laura","ferchu","belu","three","four","triple"].includes(b.rule)?b.rule:"laura";
   row.append(name,select);box.append(row);
