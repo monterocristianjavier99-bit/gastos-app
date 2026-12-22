@@ -7,7 +7,7 @@
 <title>GASTOS 2.0 | Control de gastos</title>
 <style>
 :root{--bg:#f7f7f8;--card:#fff;--ink:#202124;--muted:#747780;--line:#e6e7eb;--accent:#8c3448;--green:#24764b;--blue:#dff3fb;--yellow:#fff200;--shadow:0 3px 14px #2021240a}
-*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}button,input,select{font:inherit}button{cursor:pointer}.app{max-width:1050px;margin:auto;padding:env(safe-area-inset-top) 14px 18px}.top{display:flex;align-items:center;justify-content:space-between;padding:15px 2px 12px}.brand{font-size:25px;font-weight:800;letter-spacing:1.5px}.sub{font-size:12px;color:var(--muted);margin-top:3px}.pill{font-size:11px;color:var(--accent);background:#f7e9ed;border-radius:20px;padding:7px 10px;font-weight:700}.page{display:none;animation:fade .18s ease}.page.active{display:block}@keyframes fade{from{opacity:.5;transform:translateX(5px)}to{opacity:1;transform:none}}h1{font-size:23px;margin:10px 0 4px}h2{font-size:17px;margin:18px 0 10px}.muted{color:var(--muted)}.summary{background:var(--accent);color:white;border-radius:20px;padding:17px;margin:8px 0 15px;box-shadow:var(--shadow)}.eyebrow{font-size:12px;opacity:.85}.total{font-size:32px;font-weight:800;margin:5px 0 13px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#ffffff19;border:1px solid #ffffff35;border-radius:13px;padding:11px}.stat small{display:block;opacity:.85;font-size:11px;margin-bottom:4px}.stat strong{font-size:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:10px;box-shadow:var(--shadow)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{min-width:0;display:flex;flex-direction:column;gap:5px;margin-bottom:9px}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select,.toolbar input,.toolbar select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 10px;background:white;color:var(--ink);font-size:16px;min-height:43px}.field input:focus,.field select:focus,.toolbar input:focus,.toolbar select:focus{outline:2px solid #8c344833;border-color:var(--accent)}.btn{border:0;border-radius:11px;padding:12px 14px;font-weight:700}.primary{background:var(--accent);color:#fff;width:100%}.secondary{background:#f1f1f3;color:var(--ink)}.outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.small{padding:7px 9px;font-size:12px;border-radius:9px}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.expense{display:flex;gap:10px;align-items:flex-start}.roundcheck{width:23px;height:23px;flex:0 0 23px;accent-color:var(--green);margin-top:2px}.expensecontent{flex:1;min-width:0}.linebetween{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.expense-name{font-weight:750;overflow-wrap:anywhere}.amount{font-weight:800;white-space:nowrap}.meta{font-size:12px;color:var(--muted);margin-top:5px}.actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}.parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.part{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:11px;color:var(--muted)}.part input{accent-color:var(--green)}.empty{text-align:center;color:var(--muted);padding:24px}.notice{font-size:12px;color:var(--green);margin-top:8px}.bill-table-wrap{overflow-x:hidden;border:1px solid var(--line);border-radius:10px;background:white}.bill-table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}.bill-table th{background:#e7f5fb;text-align:left;font-size:clamp(9px,1.05vw,12px);padding:7px 4px;line-height:1.1;overflow-wrap:anywhere}.bill-table th:nth-child(1){width:23%}.bill-table th:nth-child(2){width:15%}.bill-table th:nth-child(3){width:18%}.bill-table th:nth-child(4){width:18%}.bill-table th:nth-child(5){width:20%}.bill-table th:nth-child(6){width:6%}.bill-table td{border-top:1px solid var(--line);padding:3px 2px;vertical-align:middle;overflow:hidden}.bill-table input,.bill-table select{width:100%;min-width:0;max-width:100%;border:1px solid #e6e7eb;border-radius:5px;padding:6px 2px;font-size:clamp(10px,1.05vw,13px);background:#fff}.bill-table .name-input{min-width:0}.bill-table .money-input{min-width:0;text-align:right}.bill-table .btn{padding:4px 6px;font-size:11px}.share-list{display:flex;flex-wrap:wrap;gap:3px}.share-chip{font-size:9px;line-height:1.2;border:1px solid #e6e7eb;background:#fafafa;border-radius:5px;padding:4px 3px;white-space:nowrap}.share-chip b{display:block;font-size:10px;color:#202124}.share-chip span{color:#747780}.split-note{font-size:10px;color:var(--muted);margin-top:3px}.person-row{display:flex;flex-direction:column;gap:3px;margin:0;min-width:0}.person-label{background:var(--blue);border-radius:7px;padding:7px 5px;font-size:clamp(9px,1vw,12px);font-weight:750;text-align:center;white-space:nowrap}.person-value{border:1px solid var(--line);border-radius:7px;padding:7px 3px;text-align:center;font-size:clamp(11px,1.2vw,15px);font-weight:800;white-space:nowrap}.people-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:7px}.summary-heading{font-size:12px;font-weight:800;margin-top:12px}.bills-onebox{padding:10px;margin-top:8px}.bill-footer{display:flex;gap:7px;align-items:center;margin-top:8px}.bill-footer .primary{width:auto;flex:1;padding:9px 10px}.bill-hint{margin:6px 0 0}.bills-onebox .grand-total{margin-top:8px;padding:10px;font-size:clamp(12px,1.4vw,17px);gap:8px}.bills-onebox .grand-total span:first-child{max-width:70%}.grand-total{background:var(--yellow);padding:14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-weight:850;margin-top:10px}.nav{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffef;backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:center}.navinner{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:650px;gap:4px}.nav button{border:0;background:transparent;color:#81838a;border-radius:12px;padding:7px 3px 5px;font-size:10px;font-weight:650;display:flex;flex-direction:column;align-items:center;gap:4px}.nav button .ico{font-size:20px;line-height:1.1}.nav button.active{color:var(--accent);background:#f8edf0}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.section-head h1{margin-top:8px}.total-inline{font-weight:800}.chartbar{height:10px;background:#f0eff2;border-radius:20px;overflow:hidden;flex:1}.chartbar span{height:100%;display:block;background:var(--accent);border-radius:20px}.chartrow{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:13px}.chartrow .cat{width:105px;overflow-wrap:anywhere}.chartrow .num{width:80px;text-align:right;font-weight:700}.hint{font-size:12px;color:var(--muted);line-height:1.45}.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hide{display:none!important}
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}body{padding-bottom:calc(82px + env(safe-area-inset-bottom))}button,input,select{font:inherit}button{cursor:pointer}.app{max-width:1050px;margin:auto;padding:env(safe-area-inset-top) 14px 18px}.top{display:flex;align-items:center;justify-content:space-between;padding:15px 2px 12px}.brand{font-size:25px;font-weight:800;letter-spacing:1.5px}.sub{font-size:12px;color:var(--muted);margin-top:3px}.pill{font-size:11px;color:var(--accent);background:#f7e9ed;border-radius:20px;padding:7px 10px;font-weight:700}.page{display:none;animation:fade .18s ease}.page.active{display:block}@keyframes fade{from{opacity:.5;transform:translateX(5px)}to{opacity:1;transform:none}}h1{font-size:23px;margin:10px 0 4px}h2{font-size:17px;margin:18px 0 10px}.muted{color:var(--muted)}.summary{background:var(--accent);color:white;border-radius:20px;padding:17px;margin:8px 0 15px;box-shadow:var(--shadow)}.eyebrow{font-size:12px;opacity:.85}.total{font-size:32px;font-weight:800;margin:5px 0 13px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:9px}.stat{background:#ffffff19;border:1px solid #ffffff35;border-radius:13px;padding:11px}.stat small{display:block;opacity:.85;font-size:11px;margin-bottom:4px}.stat strong{font-size:16px}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;margin-bottom:10px;box-shadow:var(--shadow)}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{min-width:0;display:flex;flex-direction:column;gap:5px;margin-bottom:9px}.field label{font-size:12px;color:var(--muted);font-weight:650}.field input,.field select,.toolbar input,.toolbar select{width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:11px 10px;background:white;color:var(--ink);font-size:16px;min-height:43px}.field input:focus,.field select:focus,.toolbar input:focus,.toolbar select:focus{outline:2px solid #8c344833;border-color:var(--accent)}.btn{border:0;border-radius:11px;padding:12px 14px;font-weight:700}.primary{background:var(--accent);color:#fff;width:100%}.secondary{background:#f1f1f3;color:var(--ink)}.outline{background:#fff;border:1px solid var(--line);color:var(--ink)}.small{padding:7px 9px;font-size:12px;border-radius:9px}.toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.expense{display:flex;gap:10px;align-items:flex-start}.roundcheck{width:23px;height:23px;flex:0 0 23px;accent-color:var(--green);margin-top:2px}.expensecontent{flex:1;min-width:0}.linebetween{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.expense-name{font-weight:750;overflow-wrap:anywhere}.amount{font-weight:800;white-space:nowrap}.meta{font-size:12px;color:var(--muted);margin-top:5px}.actions{display:flex;justify-content:flex-end;gap:6px;margin-top:10px}.parts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.part{display:flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:11px;color:var(--muted)}.part input{accent-color:var(--green)}.empty{text-align:center;color:var(--muted);padding:24px}.notice{font-size:12px;color:var(--green);margin-top:8px}.bill-table-wrap{overflow-x:hidden;border:1px solid var(--line);border-radius:10px;background:white}.bill-table{width:100%;border-collapse:collapse;min-width:0;table-layout:fixed}.bill-table th{background:#e7f5fb;text-align:left;font-size:clamp(9px,1.05vw,12px);padding:7px 4px;line-height:1.1;overflow-wrap:anywhere}.bill-table th:nth-child(1){width:25%}.bill-table th:nth-child(2){width:14%}.bill-table th:nth-child(3){width:17%}.bill-table th:nth-child(4){width:17%}.bill-table th:nth-child(5){width:20%}.bill-table th:nth-child(6){width:6%}.bill-table td{border-top:1px solid var(--line);padding:3px 2px;vertical-align:middle;overflow:hidden}.bill-table input,.bill-table select{width:100%;min-width:0;max-width:100%;border:1px solid #e6e7eb;border-radius:5px;padding:6px 2px;font-size:clamp(10px,1.05vw,13px);background:#fff}.bill-table .name-input{min-width:0}.bill-table .money-input{min-width:0;text-align:right}.bill-table .btn{padding:4px 6px;font-size:11px}.share-list{display:flex;flex-wrap:wrap;gap:3px}.share-chip{font-size:9px;line-height:1.2;border:1px solid #e6e7eb;background:#fafafa;border-radius:5px;padding:4px 3px;white-space:nowrap}.share-chip b{display:block;font-size:10px;color:#202124}.share-chip span{color:#747780}.split-note{font-size:10px;color:var(--muted);margin-top:3px}.person-row{display:flex;flex-direction:column;gap:3px;margin:0;min-width:0}.person-label{background:var(--blue);border-radius:7px;padding:7px 5px;font-size:clamp(9px,1vw,12px);font-weight:750;text-align:center;white-space:nowrap}.person-value{border:1px solid var(--line);border-radius:7px;padding:7px 3px;text-align:center;font-size:clamp(11px,1.2vw,15px);font-weight:800;white-space:nowrap}.people-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:7px}.summary-heading{font-size:12px;font-weight:800;margin-top:12px}.bills-onebox{padding:10px;margin-top:8px}.bill-footer{display:flex;gap:7px;align-items:center;margin-top:8px}.bill-footer .primary{width:auto;flex:1;padding:9px 10px}.bill-hint{margin:6px 0 0}.bills-onebox .grand-total{margin-top:8px;padding:10px;font-size:clamp(12px,1.4vw,17px);gap:8px}.bills-onebox .grand-total span:first-child{max-width:70%}.grand-total{background:var(--yellow);padding:14px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;font-weight:850;margin-top:10px}.nav{position:fixed;z-index:20;left:0;right:0;bottom:0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#ffffffef;backdrop-filter:blur(18px);border-top:1px solid var(--line);display:flex;justify-content:center}.navinner{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:650px;gap:4px}.nav button{border:0;background:transparent;color:#81838a;border-radius:12px;padding:7px 3px 5px;font-size:10px;font-weight:650;display:flex;flex-direction:column;align-items:center;gap:4px}.nav button .ico{font-size:20px;line-height:1.1}.nav button.active{color:var(--accent);background:#f8edf0}.section-head{display:flex;align-items:center;justify-content:space-between;gap:10px}.section-head h1{margin-top:8px}.total-inline{font-weight:800}.chartbar{height:10px;background:#f0eff2;border-radius:20px;overflow:hidden;flex:1}.chartbar span{height:100%;display:block;background:var(--accent);border-radius:20px}.chartrow{display:flex;align-items:center;gap:10px;margin:12px 0;font-size:13px}.chartrow .cat{width:105px;overflow-wrap:anywhere}.chartrow .num{width:80px;text-align:right;font-weight:700}.hint{font-size:12px;color:var(--muted);line-height:1.45}.backup-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.hide{display:none!important}
 @media(max-width:390px){.app{padding-left:10px;padding-right:10px}.brand{font-size:22px}.formgrid{gap:7px}.card{padding:11px}.total{font-size:29px}.stat{padding:9px}.stat strong{font-size:14px}.toolbar{grid-template-columns:1fr}.nav button{font-size:9px}}
 @media(max-width:600px){
  .app{padding-left:7px;padding-right:7px}
@@ -239,6 +239,8 @@ nav button.active,.bottom-nav .active,.tabbar .active{
 #page-bills .bill-table input:focus{outline:0;border-color:#69758a;box-shadow:0 0 0 3px rgba(57,68,90,.12)}
 #page-bills .bill-table .money-input{text-align:right;font-variant-numeric:tabular-nums}
 #page-bills .bill-table .name-input{font-weight:750}
+#page-bills .bill-table .payer-select{display:block;width:100%;margin-top:4px;padding:6px 2px;font-size:clamp(9px,1vw,11px);font-weight:650;border-radius:7px;background:#202634!important;color:#fff!important;border:1px solid #647087!important;color-scheme:dark}
+
 #page-bills .share-chip{border-color:#e4e8ef;background:#f4f6f9;border-radius:6px;padding:5px 4px;color:var(--bill-ink)}
 #page-bills .share-chip b{color:var(--bill-ink);font-size:10px;font-variant-numeric:tabular-nums}
 #page-bills .split-note{color:var(--bill-muted)}
@@ -715,14 +717,15 @@ header.top .pill,.top .pill{
     <button class="btn secondary small" type="button" id="addBill">＋ Servicio</button>
   </div>
 </div>
-  <p class="hint">Ingresá el total de cada factura. Al lado vas a ver cuánto le corresponde a Laura, Ferchu y Belu. La parte de Kiki ya está sumada a Belu.</p>
+  <p class="hint">Ingresá el importe de cada factura y elegí quién la paga. Los importes quedan guardados por mes y los servicios se conservan para los meses siguientes.</p>
   <div class="card bills-onebox">
     <div class="linebetween"><strong>Planilla de servicios</strong><span class="sub">Importes en pesos</span></div>
     <div class="bill-table-wrap" style="margin-top:7px"><table class="bill-table"><thead><tr><th>Servicio</th><th>Total $</th><th>Laura $</th><th>Ferchu $</th><th>Belu + Kiki $</th><th></th></tr></thead><tbody id="billRows"></tbody></table></div>
     <div class="summary-heading">TOTAL DE CADA PERSONA</div>
     <div id="peopleSummary" class="people-summary"></div>
     <div class="grand-total"><span>TOTAL DE TODAS LAS FACTURAS</span><span id="billTotal">$ 0</span></div>
-    <div class="bill-footer"><button class="btn primary" id="saveBills">Guardar importes</button><button class="btn outline small" id="resetBillNames">Restaurar servicios</button></div>
+    <div class="bill-footer"><button class="btn primary" id="saveBills">Guardar importes</button><button class="btn outline small" id="saveBillChanges">Guardar cambios</button></div>
+    <div class="bill-footer"><button class="btn outline small" id="resetBillNames">Restaurar servicios</button></div>
     <div class="notice" id="billNotice"></div>
     <p class="hint bill-hint">La parte de Kiki está incluida en Belu.</p>
   </div>
@@ -780,10 +783,31 @@ const defaultBills=[
 
 if(!Array.isArray(bills))bills=defaultBills.map(x=>({...x}));
 const BILL_MONTHS_KEY="gastos_facturas_months_v1";
+const BILL_SERVICES_KEY="gastos_facturas_servicios_v1";
 let activeBillMonth=currentMonth();
 let billMonths=safeRead(BILL_MONTHS_KEY,{});
 if(!billMonths || typeof billMonths!=="object" || Array.isArray(billMonths)) billMonths={};
-if(!billMonths[activeBillMonth]) billMonths[activeBillMonth]=bills.map(b=>({...b}));
+
+// Plantilla estable de servicios: conserva nombres y responsables entre meses,
+// pero nunca arrastra los importes del mes anterior al mes nuevo.
+const historyKeys=Object.keys(billMonths).filter(k=>/^\\d{4}-\\d{2}$/.test(k)).sort().reverse();
+let billServices=safeRead(BILL_SERVICES_KEY,null);
+if(!Array.isArray(billServices) || !billServices.length){
+ const source=historyKeys.length && Array.isArray(billMonths[historyKeys[0]]) ? billMonths[historyKeys[0]] : bills;
+ billServices=(Array.isArray(source)?source:defaultBills).map(b=>({id:b.id,name:b.name,rule:b.rule||"laura"}));
+}
+billServices=billServices.filter(b=>b&&b.id).map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura"}));
+function emptyBillsFromServices(){return billServices.map(b=>({...b,amount:0}));}
+
+// Migration safety: if no monthly history exists yet, preserve the legacy
+// current values as this month's snapshot. If history exists but this month
+// is new, start at zero using the saved service template.
+if(!billMonths[activeBillMonth]){
+ if(historyKeys.length===0) billMonths[activeBillMonth]=bills.map(b=>({...b}));
+ else billMonths[activeBillMonth]=emptyBillsFromServices();
+}
+if(Array.isArray(billMonths[activeBillMonth])) bills=billMonths[activeBillMonth].map(b=>({...b}));
+try{localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));}catch(e){}
 function billMonthTitle(key){
  const a=key.split("-").map(Number);
  return new Date(a[0],a[1]-1,1).toLocaleDateString("es-AR",{month:"long",year:"numeric"});
@@ -803,7 +827,7 @@ function selectBillMonth(key){
  saveBillMonth();
  activeBillMonth=key;
  if(Array.isArray(billMonths[key])) bills=billMonths[key].map(b=>({...b}));
- else bills=defaultBills.map(b=>({...b,amount:0}));
+ else bills=emptyBillsFromServices();
  billMonths[key]=bills.map(b=>({...b}));
  try{
   localStorage.setItem(BILL_KEY,JSON.stringify(bills));
@@ -936,11 +960,11 @@ function renderBillHistory(){
     // Keep the current view safe: switch to current calendar month before removing the selected history.
     activeBillMonth=currentMonth();
     if(Array.isArray(billMonths[activeBillMonth])) bills=billMonths[activeBillMonth].map(b=>({...b}));
-    else bills=defaultBills.map(b=>({...b,amount:0}));
+    else bills=emptyBillsFromServices();
    }
    delete billMonths[key];
    if(key===currentMonth() && !billMonths[key]) {
-    bills=defaultBills.map(b=>({...b,amount:0}));
+    bills=emptyBillsFromServices();
     activeBillMonth=currentMonth();
     billMonths[activeBillMonth]=bills.map(b=>({...b}));
    }
@@ -950,17 +974,24 @@ function renderBillHistory(){
   item.append(open,del);box.append(item);
  });
 }
-function ruleLabel(rule){return rule==="triple"?"3 partes iguales":rule==="laura"?"100% Laura":rule==="four"?"4 partes iguales":"Personalizado"}
+function ruleLabel(rule){
+ const labels={laura:"Paga Laura",ferchu:"Paga Ferchu",belu:"Paga Belu + Kiki",three:"3 partes iguales",triple:"Ferchu 1/3 + Belu 2/3",four:"Laura 1/4 · Ferchu 1/4 · Belu 1/2"};
+ return labels[rule]||"Paga Laura";
+}
 function renderBills(){
  $("billDate").textContent=billMonthTitle(activeBillMonth);
  const tbody=$("billRows");tbody.replaceChildren();
  bills.forEach((b,index)=>{
   const tr=create("tr"),td1=create("td"),td2=create("td"),td3=create("td"),td4=create("td"),td5=create("td"),td6=create("td");
   const name=create("input","name-input");name.value=b.name;name.setAttribute("aria-label","Nombre del servicio");name.addEventListener("change",()=>{b.name=name.value.trim()||"SERVICIO";saveBillData();renderBills()});
+  const payer=create("select","payer-select");payer.setAttribute("aria-label","Quién paga "+b.name);
+  [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"],["three","3 iguales"],["four","4 partes"],["triple","Ferchu 1/3 + Belu 2/3"]].forEach(([value,label])=>{const opt=create("option","",label);opt.value=value;payer.append(opt)});
+  payer.value=["laura","ferchu","belu","three","four","triple"].includes(b.rule)?b.rule:"laura";
+  payer.addEventListener("change",()=>{b.rule=payer.value;saveBillData();renderShareCells();updateBillTotals()});
   const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?Number(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{const d=digits(amount.value);b.amount=d?Number(d):0;amount.value=Number(d||0).toLocaleString("es-AR");saveBillData();updateBillTotals();renderShareCells()});
   const shares=create("div","share-list");shares.dataset.billId=b.id;
   const del=create("button","btn outline small","×");del.setAttribute("aria-label","Eliminar servicio");del.addEventListener("click",()=>{if(confirm("¿Eliminar "+b.name+"?")){bills=bills.filter(x=>x.id!==b.id);saveBillData();renderBills()}});
-  td1.append(name);td2.append(amount);td3.className="share-cell";td4.className="share-cell";td5.className="share-cell";
+  td1.append(name,payer);td2.append(amount);td3.className="share-cell";td4.className="share-cell";td5.className="share-cell";
   const laura=create("div","share-list");laura.dataset.billId=b.id;laura.dataset.person="laura";
   const ferchu=create("div","share-list");ferchu.dataset.billId=b.id;ferchu.dataset.person="ferchu";
   const belu=create("div","share-list");belu.dataset.billId=b.id;belu.dataset.person="belu";
@@ -997,11 +1028,13 @@ function renderShareCells(){
 }
 function distribution(b){
  const amount=Number(b.amount)||0;
- if(b.rule==="triple")return {laura:0,ferchu:amount/3,belu:amount*2/3};
  if(b.rule==="laura")return {laura:amount,ferchu:0,belu:0};
+ if(b.rule==="ferchu")return {laura:0,ferchu:amount,belu:0};
+ if(b.rule==="belu")return {laura:0,ferchu:0,belu:amount};
+ if(b.rule==="three")return {laura:amount/3,ferchu:amount/3,belu:amount/3};
+ if(b.rule==="triple")return {laura:0,ferchu:amount/3,belu:amount*2/3};
  if(b.rule==="four")return {laura:amount/4,ferchu:amount/4,belu:amount/2};
- if(b.rule==="custom")return {laura:0,ferchu:0,belu:0};
- return {laura:amount,ferchu:0,belu:0}
+ return {laura:amount,ferchu:0,belu:0};
 }
 function updateBillTotals(){
  $("billTotal").textContent=money(bills.reduce((s,b)=>s+(Number(b.amount)||0),0));renderPeople()
@@ -1019,7 +1052,7 @@ $("currentBillMonth").addEventListener("click",()=>{
  saveBillMonth();
  activeBillMonth=key;
  if(Array.isArray(billMonths[key])) bills=billMonths[key].map(b=>({...b}));
- else bills=defaultBills.map(b=>({...b,amount:0}));
+ else bills=emptyBillsFromServices();
  billMonths[key]=bills.map(b=>({...b}));
  try{localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));localStorage.setItem(BILL_KEY,JSON.stringify(bills));}catch(e){}
  renderBills();
@@ -1028,7 +1061,7 @@ $("currentBillMonth").addEventListener("click",()=>{
 $("clearBillHistory").addEventListener("click",()=>{
  if(!confirm("¿Eliminar todo el historial de facturas? Se conservarán las facturas del mes actual y no se podrá deshacer."))return;
  const key=currentMonth();
- const currentRows=(Array.isArray(billMonths[key])?billMonths[key]:(activeBillMonth===key?bills:defaultBills.map(b=>({...b,amount:0}))).map(b=>({...b})));
+ const currentRows=(Array.isArray(billMonths[key])?billMonths[key]:(activeBillMonth===key?bills:emptyBillsFromServices()).map(b=>({...b})));
  billMonths={};
  activeBillMonth=key;
  bills=currentRows.map(b=>({...b}));
@@ -1038,6 +1071,16 @@ $("clearBillHistory").addEventListener("click",()=>{
  $("billNotice").textContent="Se eliminó el historial anterior. Se conservaron las facturas del mes actual.";
 });
 $("saveBills").addEventListener("click",()=>{saveBillData();$("billNotice").textContent="Facturas guardadas en este navegador.";setTimeout(()=>{$("billNotice").textContent=""},3000)});
+$("saveBillChanges").addEventListener("click",()=>{
+ billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura"}));
+ try{
+  localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
+  saveBillMonth();
+  $("billNotice").textContent="✓ Cambios guardados. Los servicios y responsables se conservarán en los próximos meses.";
+ }catch(e){
+  $("billNotice").textContent="No se pudieron guardar los cambios. Exportá una copia de seguridad.";
+ }
+});
 $("resetBillNames").addEventListener("click",()=>{if(confirm("¿Restaurar los siete servicios iniciales? Se perderán las filas adicionales, pero no los gastos.")){const old=bills; bills=defaultBills.map((d,i)=>({...d,amount:old[i]?old[i].amount:0}));saveBillData();renderBills()}});
 
 // Guardado de respaldo al salir o pasar la app a segundo plano (Safari/iPhone).
