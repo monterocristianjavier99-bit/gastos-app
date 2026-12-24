@@ -747,6 +747,29 @@ header.top .pill,.top .pill{
 #page-bills #payerEditor.payer-editor-dark .payer-editor-name,#page-bills #payerEditor.payer-editor-dark .payer-editor-head strong{color:#ffffff!important}
 #page-bills #payerEditor.payer-editor-dark .payer-editor-head span{color:#d1d8e3!important}
 
+
+#page-bills .payer-editor-row{
+  display:grid!important;
+  grid-template-columns:minmax(110px,1fr) repeat(3,minmax(58px,.62fr))!important;
+  align-items:center!important;gap:7px!important;padding:10px 0!important;
+  border-bottom:1px solid #59667d!important;background:#39445a!important;
+}
+#page-bills .payer-editor-name{color:#fff!important;font-size:12px!important;font-weight:750!important}
+#page-bills .payer-percent-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+#page-bills .payer-percent-field label{font-size:10px!important;color:#d1d8e3!important;font-weight:700!important}
+#page-bills .payer-percent-input{
+ width:100%!important;min-width:0!important;box-sizing:border-box!important;
+ background:#202634!important;color:#fff!important;-webkit-text-fill-color:#fff!important;
+ border:1px solid #748198!important;border-radius:8px!important;padding:8px 5px!important;
+ text-align:center!important;font-size:13px!important;font-weight:750!important;color-scheme:dark!important;
+}
+#page-bills .payer-editor-total{margin:10px 0 0;color:#fff!important;font-weight:750!important;font-size:12px!important}
+#page-bills .payer-editor-total.invalid{color:#ffb4ab!important}
+@media(max-width:430px){
+ #page-bills .payer-editor-row{grid-template-columns:1fr 1fr 1fr!important}
+ #page-bills .payer-editor-name{grid-column:1/-1!important}
+}
+
 </style>
 
 <style id="fix-completed-expense-card">
@@ -823,7 +846,7 @@ header.top .pill,.top .pill{
   <div class="card bills-onebox">
     <div class="linebetween"><strong>Planilla de servicios</strong><button class="btn outline small" type="button" id="editPayersBtn">⚙️ Editar quién paga</button></div>
     <div class="payer-editor payer-editor-dark hide" id="payerEditor" style="background-color:#39445a !important;color:#ffffff !important;border:1px solid #65728a !important;border-radius:14px !important;padding:14px !important;box-shadow:0 8px 22px rgba(0,0,0,.22) !important;">
-      <div class="payer-editor-head"><strong style="color:#ffffff !important">Responsables de cada servicio</strong><span style="color:#d1d8e3 !important">Elegí quién se hace cargo de cada factura.</span></div>
+      <div class="payer-editor-head"><strong style="color:#ffffff !important">Responsables de cada servicio</strong><span style="color:#d1d8e3 !important">Asigná qué porcentaje paga cada persona. La suma debe ser 100%.</span></div>
       <div id="payerEditorRows"></div>
       <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">Guardar responsables</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div>
     </div>
@@ -903,8 +926,8 @@ if(!Array.isArray(billServices) || !billServices.length){
  const source=historyKeys.length && Array.isArray(billMonths[historyKeys[0]]) ? billMonths[historyKeys[0]] : bills;
  billServices=(Array.isArray(source)?source:defaultBills).map(b=>({id:b.id,name:b.name,rule:b.rule||"laura"}));
 }
-billServices=billServices.filter(b=>b&&b.id).map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura"}));
-function emptyBillsFromServices(){return billServices.map(b=>({...b,amount:0}));}
+billServices=billServices.filter(b=>b&&b.id).map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",...(b.percentages?{percentages:b.percentages}:{})}));
+function emptyBillsFromServices(){return billServices.map(b=>({...b,amount:0,percentages:b.percentages||undefined}));}
 
 // Migration safety: if no monthly history exists yet, preserve the legacy
 // current values as this month's snapshot. If history exists but this month
@@ -1129,6 +1152,20 @@ function renderBills(){
 function renderShareCells(){
  document.querySelectorAll(".share-list").forEach(box=>{const b=bills.find(x=>x.id===box.dataset.billId);if(!b)return;const d=distribution(b);const person=box.dataset.person;box.replaceChildren();const v=d[person]||0;box.append(create("span","",v?money(v).replace("$ ",""):"—"))})
 }
+function defaultPercentagesForBill(b){
+ if(b.percentages && ["laura","ferchu","belu"].every(k=>Number.isFinite(Number(b.percentages[k])))){
+  return {laura:Number(b.percentages.laura),ferchu:Number(b.percentages.ferchu),belu:Number(b.percentages.belu)};
+ }
+ const presets={
+  laura:{laura:100,ferchu:0,belu:0},
+  ferchu:{laura:0,ferchu:100,belu:0},
+  belu:{laura:0,ferchu:0,belu:100},
+  three:{laura:33.34,ferchu:33.33,belu:33.33},
+  four:{laura:25,ferchu:25,belu:50},
+  triple:{laura:0,ferchu:33.33,belu:66.67}
+ };
+ return {...(presets[b.rule]||presets.laura)};
+}
 function renderPayerEditor(){
  const panel=$("payerEditor");
  if(panel){
@@ -1145,45 +1182,68 @@ function renderPayerEditor(){
  if(sub)sub.style.setProperty("color","#d1d8e3","important");
  const box=$("payerEditorRows");if(!box)return;box.replaceChildren();
  bills.forEach(b=>{
-  const row=create("div","payer-editor-row"),name=create("div","payer-editor-name",b.name||"SERVICIO");
+  const row=create("div","payer-editor-row");
   row.style.setProperty("background-color","#39445a","important");
-  row.style.setProperty("border-bottom","1px solid #59667d","important");
+  const name=create("div","payer-editor-name",b.name||"SERVICIO");
   name.style.setProperty("color","#ffffff","important");
-  name.style.setProperty("opacity","1","important");
-  const select=create("select","payer-editor-select");select.dataset.billId=b.id;
-  select.style.setProperty("background-color","#202634","important");
-  select.style.setProperty("color","#ffffff","important");
-  select.style.setProperty("-webkit-text-fill-color","#ffffff","important");
-  select.style.setProperty("border","1px solid #748198","important");
-  select.style.setProperty("color-scheme","dark","important");
-  [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"],["three","Tres partes iguales"],["four","Laura 1/4 · Ferchu 1/4 · Belu 1/2"],["triple","Ferchu 1/3 · Belu 2/3"]].forEach(([value,label])=>{const opt=create("option","",label);opt.value=value;select.append(opt)});
-  select.value=["laura","ferchu","belu","three","four","triple"].includes(b.rule)?b.rule:"laura";
-  row.append(name,select);box.append(row);
+  const pct=defaultPercentagesForBill(b);
+  row.append(name);
+  [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"]].forEach(([person,label])=>{
+   const wrap=create("div","payer-percent-field");
+   const lab=create("label","",label+" %");
+   const input=create("input","payer-percent-input");
+   input.type="number";input.inputMode="decimal";input.min="0";input.max="100";input.step="0.01";
+   input.value=Number(pct[person].toFixed(2));input.dataset.billId=b.id;input.dataset.person=person;
+   input.setAttribute("aria-label",label+" porcentaje para "+(b.name||"servicio"));
+   wrap.append(lab,input);row.append(wrap);
+  });
+  box.append(row);
  });
+ const total=create("div","payer-editor-total","Cada servicio debe sumar 100%.");
+ total.id="payerPercentTotal";box.append(total);
+ box.querySelectorAll(".payer-percent-input").forEach(input=>input.addEventListener("input",()=>{
+  const row=input.closest(".payer-editor-row");
+  const values=Array.from(row.querySelectorAll(".payer-percent-input")).map(x=>Number(x.value)||0);
+  const sum=values.reduce((a,v)=>a+v,0);
+  const status=row.querySelector(".payer-editor-total");
+  if(status){status.textContent="Total: "+sum.toFixed(2)+"%";status.classList.toggle("invalid",Math.abs(sum-100)>.01);}
+ }));
 }
 function savePayerAssignments(){
- document.querySelectorAll(".payer-editor-select").forEach(select=>{
-  const b=bills.find(x=>x.id===select.dataset.billId);if(b)b.rule=select.value;
- });
- billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura"}));
- try{localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));saveBillMonth();renderShareCells();updateBillTotals();renderBillHistory();$("billNotice").textContent="✓ Responsables guardados correctamente.";}
- catch(e){$("billNotice").textContent="No se pudieron guardar los responsables.";}
+ const rows=Array.from(document.querySelectorAll("#payerEditorRows .payer-editor-row"));
+ const pending=[];
+ for(const row of rows){
+  const inputs=Array.from(row.querySelectorAll(".payer-percent-input"));
+  const values=inputs.map(x=>Number(x.value));
+  if(values.some(v=>!Number.isFinite(v)||v<0||v>100)){
+   $("billNotice").textContent="Usá porcentajes entre 0 y 100.";return false;
+  }
+  const sum=values.reduce((a,v)=>a+v,0);
+  if(Math.abs(sum-100)>.01){
+   $("billNotice").textContent="Los porcentajes de cada servicio deben sumar 100%. Revisá "+(row.querySelector(".payer-editor-name")?.textContent||"el servicio")+".";
+   return false;
+  }
+  const id=inputs[0]?.dataset.billId;
+  pending.push({id,percentages:{laura:values[0],ferchu:values[1],belu:values[2]}});
+ }
+ pending.forEach(p=>{const b=bills.find(x=>String(x.id)===String(p.id));if(b){b.percentages=p.percentages;b.rule="custom";}});
+ billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",percentages:b.percentages||defaultPercentagesForBill(b)}));
+ try{
+  localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
+  saveBillMonth();renderShareCells();updateBillTotals();renderBillHistory();
+  $("billNotice").textContent="✓ Porcentajes guardados correctamente.";return true;
+ }catch(e){$("billNotice").textContent="No se pudieron guardar los porcentajes.";return false;}
 }
 $("editPayersBtn").addEventListener("click",()=>{
  renderPayerEditor();$("payerEditor").classList.toggle("hide");
  $("editPayersBtn").textContent=$("payerEditor").classList.contains("hide")?"⚙️ Editar quién paga":"✕ Cerrar edición";
 });
-$("savePayersBtn").addEventListener("click",()=>{savePayerAssignments();$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";});
+$("savePayersBtn").addEventListener("click",()=>{if(savePayerAssignments()){$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";}});
 $("cancelPayersBtn").addEventListener("click",()=>{$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";renderPayerEditor();});
 function distribution(b){
  const amount=Number(b.amount)||0;
- if(b.rule==="laura")return {laura:amount,ferchu:0,belu:0};
- if(b.rule==="ferchu")return {laura:0,ferchu:amount,belu:0};
- if(b.rule==="belu")return {laura:0,ferchu:0,belu:amount};
- if(b.rule==="three")return {laura:amount/3,ferchu:amount/3,belu:amount/3};
- if(b.rule==="triple")return {laura:0,ferchu:amount/3,belu:amount*2/3};
- if(b.rule==="four")return {laura:amount/4,ferchu:amount/4,belu:amount/2};
- return {laura:amount,ferchu:0,belu:0};
+ const p=defaultPercentagesForBill(b);
+ return {laura:amount*p.laura/100,ferchu:amount*p.ferchu/100,belu:amount*p.belu/100};
 }
 function updateBillTotals(){
  $("billTotal").textContent=money(bills.reduce((s,b)=>s+(Number(b.amount)||0),0));renderPeople()
@@ -1193,7 +1253,7 @@ function renderPeople(){
  const box=$("peopleSummary");box.replaceChildren();
  [["LAURA",sums.laura],["FERCHU",sums.ferchu],["BELU + KIKI",sums.belu]].forEach(([name,value])=>{const r=create("div","person-row"),l=create("div","person-label",name),v=create("div","person-value",money(value));r.append(l,v);box.append(r)});
 }
-$("addBill").addEventListener("click",()=>{const id="bill-"+Date.now();bills.push({id,name:"NUEVO SERVICIO",amount:0,rule:"laura"});saveBillData();renderBills()});
+$("addBill").addEventListener("click",()=>{const id="bill-"+Date.now();bills.push({id,name:"NUEVO SERVICIO",amount:0,rule:"custom",percentages:{laura:100,ferchu:0,belu:0}});saveBillData();renderBills()});
 $("prevBillMonth").addEventListener("click",()=>selectBillMonth(billMonthMove(activeBillMonth,-1)));
 $("nextBillMonth").addEventListener("click",()=>selectBillMonth(billMonthMove(activeBillMonth,1)));
 $("currentBillMonth").addEventListener("click",()=>{
@@ -1221,7 +1281,7 @@ $("clearBillHistory").addEventListener("click",()=>{
 });
 $("saveBills").addEventListener("click",()=>{saveBillData();$("billNotice").textContent="Facturas guardadas en este navegador.";setTimeout(()=>{$("billNotice").textContent=""},3000)});
 $("saveBillChanges").addEventListener("click",()=>{
- billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura"}));
+ billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",percentages:b.percentages||defaultPercentagesForBill(b)}));
  try{
   localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
   saveBillMonth();
@@ -1253,8 +1313,66 @@ function renderStats(){
  keys.forEach(k=>{const row=create("div","chartrow"),label=create("div","cat",new Date(k+"-15T12:00:00").toLocaleDateString("es-AR",{month:"short",year:"2-digit"})),bar=create("div","chartbar"),span=create("span");span.style.width=(totals[k]/max*100)+"%";bar.append(span);row.append(label,bar,create("div","num",money(totals[k])));monthly.append(row)})
 }
 $("monthPicker").value=currentMonth();$("statsMonth").value=currentMonth();$("monthPicker").addEventListener("change",renderMonth);$("statsMonth").addEventListener("change",renderStats);
-$("exportData").addEventListener("click",()=>{const blob=new Blob([JSON.stringify({version:1,expenses,bills,exportedAt:new Date().toISOString()},null,2)],{type:"application/json"}),url=URL.createObjectURL(blob),a=create("a");a.href=url;a.download="gastos-2-backup-"+currentMonth()+".json";a.click();URL.revokeObjectURL(url);$("backupNotice").textContent="Copia de seguridad descargada."});
-$("importButton").addEventListener("click",()=>$("importFile").click());$("importFile").addEventListener("change",async ev=>{const file=ev.target.files[0];if(!file)return;try{const data=JSON.parse(await file.text());if(!Array.isArray(data.expenses)||!Array.isArray(data.bills))throw new Error("Formato");if(!confirm("Importar reemplazará los gastos y facturas actuales. ¿Continuar?"))return;expenses=data.expenses;bills=data.bills;saveExpenses();saveBillData();renderBills();refreshAll();$("backupNotice").textContent="Copia importada correctamente."}catch(e){alert("No se pudo importar. Elegí una copia de seguridad de GASTOS 2.0.")}finally{ev.target.value=""}});
+function makeFullBackup(){
+ saveExpenses();saveBillMonth();
+ const payload={
+  app:"GASTOS 2.0",version:2,exportedAt:new Date().toISOString(),
+  expenses,bills:bills.map(b=>({...b})),billMonths:JSON.parse(JSON.stringify(billMonths)),
+  billServices:JSON.parse(JSON.stringify(billServices)),activeBillMonth,
+  storage:{expensesKey:EXPENSE_KEY,billsKey:BILL_KEY,billMonthsKey:BILL_MONTHS_KEY,billServicesKey:BILL_SERVICES_KEY}
+ };
+ return JSON.stringify(payload,null,2);
+}
+async function exportFullBackup(){
+ try{
+  const json=makeFullBackup();
+  const filename="gastos-2-backup-"+currentMonth()+".json";
+  const file=new File([json],filename,{type:"application/json"});
+  if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+   await navigator.share({files:[file],title:"Copia de seguridad GASTOS 2.0",text:"Copia completa de gastos y facturas"});
+   $("backupNotice").textContent="✓ Copia lista para guardar o compartir.";
+   return;
+  }
+  const blob=new Blob([json],{type:"application/json;charset=utf-8"});
+  const url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download=filename;a.style.display="none";document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $("backupNotice").textContent="✓ Copia preparada. Si Safari la abre, tocá Compartir y Guardar en Archivos.";
+ }catch(e){
+  if(e && e.name==="AbortError"){$("backupNotice").textContent="Exportación cancelada.";}
+  else {$("backupNotice").textContent="No se pudo exportar. Probá nuevamente desde Safari.";}
+ }
+}
+$("exportData").addEventListener("click",exportFullBackup);
+$("importButton").addEventListener("click",()=>{$("importFile").value="";$("importFile").click()});
+$("importFile").addEventListener("change",async ev=>{
+ const file=ev.target.files&&ev.target.files[0];if(!file)return;
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data||!Array.isArray(data.expenses)||!Array.isArray(data.bills))throw new Error("Formato");
+  if(!confirm("Importar reemplazará los gastos, facturas e historial actuales. ¿Continuar?"))return;
+  expenses=data.expenses;
+  bills=data.bills;
+  if(data.billMonths&&typeof data.billMonths==="object"&&!Array.isArray(data.billMonths)){
+   billMonths=data.billMonths;
+  }else{
+   billMonths={};
+   billMonths[currentMonth()]=bills.map(b=>({...b}));
+  }
+  if(Array.isArray(data.billServices))billServices=data.billServices;
+  else billServices=bills.map(b=>({id:b.id,name:b.name,rule:b.rule||"laura",percentages:b.percentages||defaultPercentagesForBill(b)}));
+  activeBillMonth=(data.activeBillMonth&&Array.isArray(billMonths[data.activeBillMonth]))?data.activeBillMonth:currentMonth();
+  if(Array.isArray(billMonths[activeBillMonth]))bills=billMonths[activeBillMonth].map(b=>({...b}));
+  saveExpenses();
+  localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
+  localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));
+  localStorage.setItem(BILL_KEY,JSON.stringify(bills));
+  renderBills();refreshAll();
+  $("backupNotice").textContent="✓ Copia importada: gastos, facturas, porcentajes e historial recuperados.";
+ }catch(e){
+  $("backupNotice").textContent="No se pudo importar. Elegí un archivo JSON exportado desde GASTOS 2.0.";
+ }finally{ev.target.value="";}
+});
 function showPage(name){if(!["expenses","bills","month","stats"].includes(name))return;document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+name));document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("active",b.dataset.page===name));const brand=$("topBrand"),subtitle=$("topSubtitle");if(brand)brand.textContent=name==="bills"?"Facturas":"GASTOS 2.0";if(subtitle)subtitle.textContent=name==="bills"?"Servicios de casa y reparto de importes":"Tus cuentas, claras y ordenadas";if(name==="bills")renderBills();if(name==="month")renderMonth();if(name==="stats")renderStats()}
 window.gastosShowPage=showPage;
 document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
