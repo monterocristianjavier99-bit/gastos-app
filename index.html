@@ -770,6 +770,17 @@ header.top .pill,.top .pill{
  #page-bills .payer-editor-name{grid-column:1/-1!important}
 }
 
+
+#page-bills .payer-percent-input{
+ display:block!important;min-height:44px!important;height:44px!important;
+ font-family:inherit!important;line-height:1.2!important;
+ -webkit-appearance:none!important;appearance:none!important;
+ user-select:text!important;-webkit-user-select:text!important;
+ touch-action:manipulation!important;pointer-events:auto!important;
+}
+#page-bills .payer-percent-field label{display:block!important;pointer-events:none!important}
+#page-bills .payer-editor-total{grid-column:1/-1!important}
+
 </style>
 
 <style id="fix-completed-expense-card">
@@ -848,7 +859,7 @@ header.top .pill,.top .pill{
     <div class="payer-editor payer-editor-dark hide" id="payerEditor" style="background-color:#39445a !important;color:#ffffff !important;border:1px solid #65728a !important;border-radius:14px !important;padding:14px !important;box-shadow:0 8px 22px rgba(0,0,0,.22) !important;">
       <div class="payer-editor-head"><strong style="color:#ffffff !important">Responsables de cada servicio</strong><span style="color:#d1d8e3 !important">Asigná qué porcentaje paga cada persona. La suma debe ser 100%.</span></div>
       <div id="payerEditorRows"></div>
-      <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">Guardar responsables</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div>
+      <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">💾 Guardar porcentajes</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div>
     </div>
     <div class="bill-table-wrap" style="margin-top:7px"><table class="bill-table"><thead><tr><th>Servicio</th><th>Total $</th><th>Laura $</th><th>Ferchu $</th><th>Belu + Kiki $</th><th></th></tr></thead><tbody id="billRows"></tbody></table></div>
     <div class="summary-heading">TOTAL DE CADA PERSONA</div>
@@ -1176,63 +1187,78 @@ function renderPayerEditor(){
   panel.style.setProperty("border-radius","14px","important");
   panel.style.setProperty("padding","14px","important");
  }
- const head=panel?.querySelector(".payer-editor-head strong");
- const sub=panel?.querySelector(".payer-editor-head span");
- if(head)head.style.setProperty("color","#ffffff","important");
- if(sub)sub.style.setProperty("color","#d1d8e3","important");
  const box=$("payerEditorRows");if(!box)return;box.replaceChildren();
  bills.forEach(b=>{
   const row=create("div","payer-editor-row");
-  row.style.setProperty("background-color","#39445a","important");
+  row.dataset.billId=String(b.id);
   const name=create("div","payer-editor-name",b.name||"SERVICIO");
   name.style.setProperty("color","#ffffff","important");
-  const pct=defaultPercentagesForBill(b);
   row.append(name);
+  const pct=defaultPercentagesForBill(b);
   [["laura","Laura"],["ferchu","Ferchu"],["belu","Belu + Kiki"]].forEach(([person,label])=>{
    const wrap=create("div","payer-percent-field");
-   const lab=create("label","",label+" %");
+   const lab=create("label","",label+" (%)");
    const input=create("input","payer-percent-input");
-   input.type="number";input.inputMode="decimal";input.min="0";input.max="100";input.step="0.01";
-   input.value=Number(pct[person].toFixed(2));input.dataset.billId=b.id;input.dataset.person=person;
+   input.type="text";
+   input.inputMode="decimal";
+   input.autocomplete="off";
+   input.spellcheck=false;
+   input.value=String(Number(pct[person].toFixed(2)));
+   input.dataset.billId=String(b.id);
+   input.dataset.person=person;
    input.setAttribute("aria-label",label+" porcentaje para "+(b.name||"servicio"));
+   input.addEventListener("focus",()=>{input.style.outline="2px solid #9eb4d1";});
+   input.addEventListener("blur",()=>{input.style.outline="none";});
    wrap.append(lab,input);row.append(wrap);
   });
+  const status=create("div","payer-editor-total","Total: "+(pct.laura+pct.ferchu+pct.belu).toFixed(2)+"%");
+  status.dataset.role="percentage-total";
+  row.append(status);
   box.append(row);
+  row.querySelectorAll(".payer-percent-input").forEach(input=>input.addEventListener("input",()=>{
+   const vals=Array.from(row.querySelectorAll(".payer-percent-input")).map(x=>parseFloat(String(x.value).replace(",", "."))||0);
+   const sum=vals.reduce((a,v)=>a+v,0);
+   status.textContent="Total: "+sum.toFixed(2)+"%";
+   status.classList.toggle("invalid",Math.abs(sum-100)>.01);
+  }));
  });
- const total=create("div","payer-editor-total","Cada servicio debe sumar 100%.");
- total.id="payerPercentTotal";box.append(total);
- box.querySelectorAll(".payer-percent-input").forEach(input=>input.addEventListener("input",()=>{
-  const row=input.closest(".payer-editor-row");
-  const values=Array.from(row.querySelectorAll(".payer-percent-input")).map(x=>Number(x.value)||0);
-  const sum=values.reduce((a,v)=>a+v,0);
-  const status=row.querySelector(".payer-editor-total");
-  if(status){status.textContent="Total: "+sum.toFixed(2)+"%";status.classList.toggle("invalid",Math.abs(sum-100)>.01);}
- }));
 }
 function savePayerAssignments(){
  const rows=Array.from(document.querySelectorAll("#payerEditorRows .payer-editor-row"));
  const pending=[];
+ if(!rows.length){$("billNotice").textContent="No hay servicios para guardar.";return false;}
  for(const row of rows){
   const inputs=Array.from(row.querySelectorAll(".payer-percent-input"));
-  const values=inputs.map(x=>Number(x.value));
-  if(values.some(v=>!Number.isFinite(v)||v<0||v>100)){
-   $("billNotice").textContent="Usá porcentajes entre 0 y 100.";return false;
+  const values=inputs.map(x=>parseFloat(String(x.value).trim().replace(",", ".")));
+  if(values.length!==3||values.some(v=>!Number.isFinite(v)||v<0||v>100)){
+   $("billNotice").textContent="Completá los tres porcentajes con valores entre 0 y 100.";return false;
   }
   const sum=values.reduce((a,v)=>a+v,0);
   if(Math.abs(sum-100)>.01){
-   $("billNotice").textContent="Los porcentajes de cada servicio deben sumar 100%. Revisá "+(row.querySelector(".payer-editor-name")?.textContent||"el servicio")+".";
+   $("billNotice").textContent="Los porcentajes deben sumar 100% en "+(row.querySelector(".payer-editor-name")?.textContent||"cada servicio")+". Actualmente suman "+sum.toFixed(2)+"%.";
    return false;
   }
-  const id=inputs[0]?.dataset.billId;
-  pending.push({id,percentages:{laura:values[0],ferchu:values[1],belu:values[2]}});
+  pending.push({id:row.dataset.billId,percentages:{laura:values[0],ferchu:values[1],belu:values[2]}});
  }
- pending.forEach(p=>{const b=bills.find(x=>String(x.id)===String(p.id));if(b){b.percentages=p.percentages;b.rule="custom";}});
- billServices=bills.map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",percentages:b.percentages||defaultPercentagesForBill(b)}));
+ pending.forEach(p=>{
+  const b=bills.find(x=>String(x.id)===String(p.id));
+  if(b){b.percentages=p.percentages;b.rule="custom";}
+ });
+ billServices=bills.map(b=>({
+  id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",
+  percentages:b.percentages||defaultPercentagesForBill(b)
+ }));
  try{
   localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
-  saveBillMonth();renderShareCells();updateBillTotals();renderBillHistory();
-  $("billNotice").textContent="✓ Porcentajes guardados correctamente.";return true;
- }catch(e){$("billNotice").textContent="No se pudieron guardar los porcentajes.";return false;}
+  saveBillMonth();
+  localStorage.setItem(BILL_KEY,JSON.stringify(bills));
+  renderShareCells();updateBillTotals();renderBillHistory();
+  $("billNotice").textContent="✓ Porcentajes guardados para cada servicio y para los próximos meses.";
+  return true;
+ }catch(e){
+  $("billNotice").textContent="No se pudieron guardar los porcentajes. Revisá el espacio disponible del navegador.";
+  return false;
+ }
 }
 $("editPayersBtn").addEventListener("click",()=>{
  renderPayerEditor();$("payerEditor").classList.toggle("hide");
