@@ -859,7 +859,7 @@ header.top .pill,.top .pill{
     <div class="payer-editor payer-editor-dark hide" id="payerEditor" style="background-color:#39445a !important;color:#ffffff !important;border:1px solid #65728a !important;border-radius:14px !important;padding:14px !important;box-shadow:0 8px 22px rgba(0,0,0,.22) !important;">
       <div class="payer-editor-head"><strong style="color:#ffffff !important">Responsables de cada servicio</strong><span style="color:#d1d8e3 !important">Asigná qué porcentaje paga cada persona. La suma debe ser 100%.</span></div>
       <div id="payerEditorRows"></div>
-      <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">💾 Guardar porcentajes</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div>
+      <div class="bill-footer"><button class="btn primary" type="button" id="savePayersBtn">💾 Guardar responsables</button><button class="btn outline small" type="button" id="cancelPayersBtn">Cerrar</button></div><div class="notice" id="payerSaveNotice" aria-live="polite"></div>
     </div>
     <div class="bill-table-wrap" style="margin-top:7px"><table class="bill-table"><thead><tr><th>Servicio</th><th>Total $</th><th>Laura $</th><th>Ferchu $</th><th>Belu + Kiki $</th><th></th></tr></thead><tbody id="billRows"></tbody></table></div>
     <div class="summary-heading">TOTAL DE CADA PERSONA</div>
@@ -939,6 +939,17 @@ if(!Array.isArray(billServices) || !billServices.length){
 }
 billServices=billServices.filter(b=>b&&b.id).map(b=>({id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",...(b.percentages?{percentages:b.percentages}:{})}));
 function emptyBillsFromServices(){return billServices.map(b=>({...b,amount:0,percentages:b.percentages||undefined}));}
+function applySavedServicePercentages(list){
+ const byId=new Map(billServices.map(service=>[String(service.id),service]));
+ return (Array.isArray(list)?list:[]).map(b=>{
+  const service=byId.get(String(b.id));
+  if(service && service.percentages && !b.percentages){
+   return {...b,rule:"custom",percentages:{...service.percentages}};
+  }
+  return {...b};
+ });
+}
+
 
 // Migration safety: if no monthly history exists yet, preserve the legacy
 // current values as this month's snapshot. If history exists but this month
@@ -947,7 +958,7 @@ if(!billMonths[activeBillMonth]){
  if(historyKeys.length===0) billMonths[activeBillMonth]=bills.map(b=>({...b}));
  else billMonths[activeBillMonth]=emptyBillsFromServices();
 }
-if(Array.isArray(billMonths[activeBillMonth])) bills=billMonths[activeBillMonth].map(b=>({...b}));
+if(Array.isArray(billMonths[activeBillMonth])) bills=applySavedServicePercentages(billMonths[activeBillMonth]);
 try{localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));}catch(e){}
 function billMonthTitle(key){
  const a=key.split("-").map(Number);
@@ -958,8 +969,14 @@ function billMonthMove(key,step){
  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");
 }
 function saveBillMonth(){
+ bills=applySavedServicePercentages(bills);
  billMonths[activeBillMonth]=bills.map(b=>({...b}));
+ billServices=bills.map(b=>({
+  id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",
+  percentages:b.percentages||defaultPercentagesForBill(b)
+ }));
  try{
+  localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
   localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));
   localStorage.setItem(BILL_KEY,JSON.stringify(bills));
  }catch(e){console.warn("No se pudo guardar el historial mensual",e);}
@@ -967,7 +984,7 @@ function saveBillMonth(){
 function selectBillMonth(key){
  saveBillMonth();
  activeBillMonth=key;
- if(Array.isArray(billMonths[key])) bills=billMonths[key].map(b=>({...b}));
+ if(Array.isArray(billMonths[key])) bills=applySavedServicePercentages(billMonths[key]);
  else bills=emptyBillsFromServices();
  billMonths[key]=bills.map(b=>({...b}));
  try{
@@ -1100,7 +1117,7 @@ function renderBillHistory(){
    if(key===activeBillMonth){
     // Keep the current view safe: switch to current calendar month before removing the selected history.
     activeBillMonth=currentMonth();
-    if(Array.isArray(billMonths[activeBillMonth])) bills=billMonths[activeBillMonth].map(b=>({...b}));
+    if(Array.isArray(billMonths[activeBillMonth])) bills=applySavedServicePercentages(billMonths[activeBillMonth]);
     else bills=emptyBillsFromServices();
    }
    delete billMonths[key];
@@ -1250,7 +1267,8 @@ function savePayerAssignments(){
  }));
  try{
   localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
-  saveBillMonth();
+  billMonths[activeBillMonth]=bills.map(b=>({...b}));
+  localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));
   localStorage.setItem(BILL_KEY,JSON.stringify(bills));
   renderShareCells();updateBillTotals();renderBillHistory();
   $("billNotice").textContent="✓ Porcentajes guardados para cada servicio y para los próximos meses.";
@@ -1286,7 +1304,7 @@ $("currentBillMonth").addEventListener("click",()=>{
  const key=currentMonth();
  saveBillMonth();
  activeBillMonth=key;
- if(Array.isArray(billMonths[key])) bills=billMonths[key].map(b=>({...b}));
+ if(Array.isArray(billMonths[key])) bills=applySavedServicePercentages(billMonths[key]);
  else bills=emptyBillsFromServices();
  billMonths[key]=bills.map(b=>({...b}));
  try{localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));localStorage.setItem(BILL_KEY,JSON.stringify(bills));}catch(e){}
@@ -1388,7 +1406,7 @@ $("importFile").addEventListener("change",async ev=>{
   if(Array.isArray(data.billServices))billServices=data.billServices;
   else billServices=bills.map(b=>({id:b.id,name:b.name,rule:b.rule||"laura",percentages:b.percentages||defaultPercentagesForBill(b)}));
   activeBillMonth=(data.activeBillMonth&&Array.isArray(billMonths[data.activeBillMonth]))?data.activeBillMonth:currentMonth();
-  if(Array.isArray(billMonths[activeBillMonth]))bills=billMonths[activeBillMonth].map(b=>({...b}));
+  if(Array.isArray(billMonths[activeBillMonth]))bills=applySavedServicePercentages(billMonths[activeBillMonth]);
   saveExpenses();
   localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
   localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));
