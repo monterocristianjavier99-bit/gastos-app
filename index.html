@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
 <title>GASTOS 2.0 | Control de gastos</title>
 <style>
@@ -781,6 +781,30 @@ header.top .pill,.top .pill{
 #page-bills .payer-percent-field label{display:block!important;pointer-events:none!important}
 #page-bills .payer-editor-total{grid-column:1/-1!important}
 
+
+/* Corrección de importes repartidos: evitar que la tabla recorte los miles */
+#page-bills .bill-table td:has(.share-list){overflow:visible!important;text-align:center!important}
+#page-bills .bill-table .share-list{width:100%!important;min-width:0!important;overflow:visible!important;white-space:nowrap!important}
+#page-bills .bill-table .share-list .share-amount{
+ font-size:clamp(10px,2.7vw,15px)!important;
+ line-height:1.25!important;
+ letter-spacing:-.2px!important;
+ white-space:nowrap!important;
+ overflow:visible!important;
+}
+#page-bills .bill-table td{overflow:visible!important}
+#page-bills .bill-table-wrap{overflow-x:auto!important}
+#page-bills .bill-table{min-width:590px!important;table-layout:auto!important}
+
+
+html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;touch-action:pan-x pan-y!important}
+body{touch-action:pan-x pan-y!important}
+input,select,textarea,button{touch-action:manipulation!important}
+input,select,textarea{font-size:16px!important}
+@media screen and (max-width:767px){
+ input[type="text"],input[type="number"],input[type="search"],input[type="date"],input[type="month"],select,textarea{font-size:16px!important}
+}
+
 </style>
 
 <style id="fix-completed-expense-card">
@@ -1177,8 +1201,27 @@ function renderBills(){
   if(next){next.focus();if(next.select && next.classList.contains('money-input'))next.select();}
  };
 }
+function formatShareAmount(value){
+ const rounded=Math.round(Number(value)||0);
+ return rounded.toLocaleString("es-AR",{maximumFractionDigits:0});
+}
 function renderShareCells(){
- document.querySelectorAll(".share-list").forEach(box=>{const b=bills.find(x=>x.id===box.dataset.billId);if(!b)return;const d=distribution(b);const person=box.dataset.person;box.replaceChildren();const v=d[person]||0;box.append(create("span","",v?money(v).replace("$ ",""):"—"))})
+ document.querySelectorAll(".share-list").forEach(box=>{
+  const b=bills.find(x=>String(x.id)===String(box.dataset.billId));if(!b)return;
+  const d=distribution(b),person=box.dataset.person,raw=Number(d[person])||0;
+  box.replaceChildren();
+  const span=create("span","share-amount",raw?formatShareAmount(raw):"—");
+  span.style.setProperty("display","inline-block","important");
+  span.style.setProperty("white-space","nowrap","important");
+  span.style.setProperty("font-variant-numeric","tabular-nums","important");
+  span.style.setProperty("min-width","max-content","important");
+  span.style.setProperty("color","inherit","important");
+  box.style.setProperty("display","flex","important");
+  box.style.setProperty("justify-content","center","important");
+  box.style.setProperty("align-items","center","important");
+  box.style.setProperty("overflow","visible","important");
+  box.append(span);
+ });
 }
 function defaultPercentagesForBill(b){
  if(b.percentages && ["laura","ferchu","belu"].every(k=>Number.isFinite(Number(b.percentages[k])))){
@@ -1423,6 +1466,21 @@ document.querySelectorAll(".nav button").forEach(b=>b.addEventListener("click",(
 let touchX=0;document.addEventListener("touchstart",e=>{touchX=e.changedTouches[0].screenX},{passive:true});document.addEventListener("touchend",e=>{const dx=e.changedTouches[0].screenX-touchX;if(Math.abs(dx)<90)return;const pages=["expenses","bills","month","stats"],active=document.querySelector(".page.active"),idx=pages.findIndex(p=>active&&active.id==="page-"+p),next=dx<0?Math.min(pages.length-1,idx+1):Math.max(0,idx-1);showPage(pages[next])},{passive:true});
 renderBills();updateCalc();refreshAll();
 })();
+</script>
+<script>
+
+(function(){
+ let lastTouchEnd=0;
+ document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+ document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});
+ document.addEventListener("gestureend",e=>e.preventDefault(),{passive:false});
+ document.addEventListener("touchend",e=>{
+  const now=Date.now();
+  if(now-lastTouchEnd<=280)e.preventDefault();
+  lastTouchEnd=now;
+ },{passive:false});
+})();
+
 </script>
 </body>
 </html>
