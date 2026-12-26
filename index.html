@@ -794,7 +794,7 @@ header.top .pill,.top .pill{
 }
 #page-bills .bill-table td{overflow:visible!important}
 #page-bills .bill-table-wrap{overflow-x:auto!important}
-#page-bills .bill-table{min-width:590px!important;table-layout:auto!important}
+
 
 
 html{-webkit-text-size-adjust:100%!important;text-size-adjust:100%!important;touch-action:pan-x pan-y!important}
@@ -803,6 +803,65 @@ input,select,textarea,button{touch-action:manipulation!important}
 input,select,textarea{font-size:16px!important}
 @media screen and (max-width:767px){
  input[type="text"],input[type="number"],input[type="search"],input[type="date"],input[type="month"],select,textarea{font-size:16px!important}
+}
+
+
+/* Facturas compactas: todo el cuadro entra en el ancho del iPhone */
+#page-bills .bill-table-wrap{
+ width:100%!important;max-width:100%!important;overflow:hidden!important;
+}
+#page-bills .bill-table{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ table-layout:fixed!important;border-collapse:collapse!important;
+}
+#page-bills .bill-table th,
+#page-bills .bill-table td{
+ box-sizing:border-box!important;overflow:hidden!important;
+}
+#page-bills .bill-table th{
+ padding:6px 2px!important;font-size:clamp(8px,2.15vw,10px)!important;
+ line-height:1.12!important;white-space:normal!important;overflow-wrap:anywhere!important;
+}
+#page-bills .bill-table td{
+ padding:4px 2px!important;
+}
+#page-bills .bill-table th:nth-child(1){width:25%!important}
+#page-bills .bill-table th:nth-child(2){width:14%!important}
+#page-bills .bill-table th:nth-child(3){width:17%!important}
+#page-bills .bill-table th:nth-child(4){width:17%!important}
+#page-bills .bill-table th:nth-child(5){width:20%!important}
+#page-bills .bill-table th:nth-child(6){width:7%!important}
+#page-bills .bill-table .name-input,
+#page-bills .bill-table .money-input{
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ box-sizing:border-box!important;padding:7px 2px!important;
+ font-size:clamp(9px,2.3vw,11px)!important;letter-spacing:-.25px!important;
+}
+#page-bills .bill-table .name-input{
+ text-align:left!important;text-overflow:ellipsis!important;white-space:nowrap!important;
+}
+#page-bills .bill-table .money-input{text-align:right!important}
+#page-bills .bill-table .share-list{
+ width:100%!important;min-width:0!important;display:flex!important;
+ justify-content:center!important;align-items:center!important;overflow:hidden!important;
+}
+#page-bills .bill-table .share-list .share-amount{
+ display:block!important;width:100%!important;min-width:0!important;
+ text-align:center!important;white-space:nowrap!important;overflow:hidden!important;
+ text-overflow:clip!important;font-size:clamp(8px,2.45vw,11px)!important;
+ letter-spacing:-.45px!important;font-variant-numeric:tabular-nums!important;
+}
+#page-bills .bill-table .btn{
+ width:100%!important;min-width:0!important;padding:3px 0!important;
+ font-size:10px!important;line-height:1.1!important;
+}
+#page-bills .bills-onebox{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+@media(max-width:390px){
+ #page-bills .bill-table th{font-size:8px!important;padding:5px 1px!important}
+ #page-bills .bill-table td{padding:3px 1px!important}
+ #page-bills .bill-table .name-input,
+ #page-bills .bill-table .money-input{font-size:9px!important;padding:6px 1px!important}
+ #page-bills .bill-table .share-list .share-amount{font-size:8px!important;letter-spacing:-.5px!important}
 }
 
 </style>
