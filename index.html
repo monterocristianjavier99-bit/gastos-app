@@ -1042,6 +1042,7 @@ if(!billMonths[activeBillMonth]){
  else billMonths[activeBillMonth]=emptyBillsFromServices();
 }
 if(Array.isArray(billMonths[activeBillMonth])) bills=applySavedServicePercentages(billMonths[activeBillMonth]);
+normalizeBillAmounts();
 try{localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));}catch(e){}
 function billMonthTitle(key){
  const a=key.split("-").map(Number);
@@ -1053,6 +1054,7 @@ function billMonthMove(key,step){
 }
 function saveBillMonth(){
  bills=applySavedServicePercentages(bills);
+ normalizeBillAmounts();
  billMonths[activeBillMonth]=bills.map(b=>({...b}));
  billServices=bills.map(b=>({
   id:String(b.id),name:String(b.name||"SERVICIO"),rule:b.rule||"laura",
@@ -1069,6 +1071,7 @@ function selectBillMonth(key){
  activeBillMonth=key;
  if(Array.isArray(billMonths[key])) bills=applySavedServicePercentages(billMonths[key]);
  else bills=emptyBillsFromServices();
+ normalizeBillAmounts();
  billMonths[key]=bills.map(b=>({...b}));
  try{
   localStorage.setItem(BILL_KEY,JSON.stringify(bills));
@@ -1225,7 +1228,7 @@ function renderBills(){
  bills.forEach((b,index)=>{
   const tr=create("tr"),td1=create("td"),td2=create("td"),td3=create("td"),td4=create("td"),td5=create("td"),td6=create("td");
   const name=create("input","name-input");name.value=b.name;name.setAttribute("aria-label","Nombre del servicio");name.addEventListener("change",()=>{b.name=name.value.trim()||"SERVICIO";saveBillData();renderBills()});
-  const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?Number(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{const d=digits(amount.value);b.amount=d?Number(d):0;amount.value=Number(d||0).toLocaleString("es-AR");saveBillData();updateBillTotals();renderShareCells()});
+  const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?normalizedBillAmount(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{const d=digits(amount.value);b.amount=d?Number(d):0;amount.value=Number(d||0).toLocaleString("es-AR");saveBillData();updateBillTotals();renderShareCells()});
   const shares=create("div","share-list");shares.dataset.billId=b.id;
   const del=create("button","btn outline small","×");del.setAttribute("aria-label","Eliminar servicio");del.addEventListener("click",()=>{if(confirm("¿Eliminar "+b.name+"?")){bills=bills.filter(x=>x.id!==b.id);saveBillData();renderBills()}});
   td1.append(name);td2.append(amount);td3.className="share-cell";td4.className="share-cell";td5.className="share-cell";
@@ -1386,13 +1389,24 @@ $("editPayersBtn").addEventListener("click",()=>{
 });
 $("savePayersBtn").addEventListener("click",()=>{if(savePayerAssignments()){$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";}});
 $("cancelPayersBtn").addEventListener("click",()=>{$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";renderPayerEditor();});
+function normalizedBillAmount(value){
+ const n=Number(value);
+ if(!Number.isFinite(n)||n<=0)return 0;
+ // Argentine bills are entered in whole pesos. A fractional legacy value such as 7.6
+ // means the user entered "7.600" and an older parser treated the dot as decimal.
+ if(!Number.isInteger(n) && Math.abs(n)<1000) return Math.round(n*1000);
+ return Math.round(n);
+}
+function normalizeBillAmounts(){
+ bills=bills.map(b=>({...b,amount:normalizedBillAmount(b.amount)}));
+}
 function distribution(b){
- const amount=Number(b.amount)||0;
+ const amount=normalizedBillAmount(b.amount);
  const p=defaultPercentagesForBill(b);
  return {laura:amount*p.laura/100,ferchu:amount*p.ferchu/100,belu:amount*p.belu/100};
 }
 function updateBillTotals(){
- $("billTotal").textContent=money(bills.reduce((s,b)=>s+(Number(b.amount)||0),0));renderPeople()
+ $("billTotal").textContent=money(bills.reduce((s,b)=>s+normalizedBillAmount(b.amount),0));renderPeople()
 }
 function renderPeople(){
  const sums={laura:0,ferchu:0,belu:0};bills.forEach(b=>{const d=distribution(b);sums.laura+=d.laura;sums.ferchu+=d.ferchu;sums.belu+=d.belu});
@@ -1408,6 +1422,7 @@ $("currentBillMonth").addEventListener("click",()=>{
  activeBillMonth=key;
  if(Array.isArray(billMonths[key])) bills=applySavedServicePercentages(billMonths[key]);
  else bills=emptyBillsFromServices();
+ normalizeBillAmounts();
  billMonths[key]=bills.map(b=>({...b}));
  try{localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));localStorage.setItem(BILL_KEY,JSON.stringify(bills));}catch(e){}
  renderBills();
@@ -1509,6 +1524,7 @@ $("importFile").addEventListener("change",async ev=>{
   else billServices=bills.map(b=>({id:b.id,name:b.name,rule:b.rule||"laura",percentages:b.percentages||defaultPercentagesForBill(b)}));
   activeBillMonth=(data.activeBillMonth&&Array.isArray(billMonths[data.activeBillMonth]))?data.activeBillMonth:currentMonth();
   if(Array.isArray(billMonths[activeBillMonth]))bills=applySavedServicePercentages(billMonths[activeBillMonth]);
+  normalizeBillAmounts();
   saveExpenses();
   localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));
   localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));
