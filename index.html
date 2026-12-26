@@ -1043,6 +1043,8 @@ if(!billMonths[activeBillMonth]){
 }
 if(Array.isArray(billMonths[activeBillMonth])) bills=applySavedServicePercentages(billMonths[activeBillMonth]);
 normalizeBillAmounts();
+billMonths[activeBillMonth]=bills.map(b=>({...b}));
+try{localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));localStorage.setItem(BILL_KEY,JSON.stringify(bills));}catch(e){}
 try{localStorage.setItem(BILL_SERVICES_KEY,JSON.stringify(billServices));localStorage.setItem(BILL_MONTHS_KEY,JSON.stringify(billMonths));}catch(e){}
 function billMonthTitle(key){
  const a=key.split("-").map(Number);
@@ -1228,7 +1230,7 @@ function renderBills(){
  bills.forEach((b,index)=>{
   const tr=create("tr"),td1=create("td"),td2=create("td"),td3=create("td"),td4=create("td"),td5=create("td"),td6=create("td");
   const name=create("input","name-input");name.value=b.name;name.setAttribute("aria-label","Nombre del servicio");name.addEventListener("change",()=>{b.name=name.value.trim()||"SERVICIO";saveBillData();renderBills()});
-  const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?normalizedBillAmount(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{const d=digits(amount.value);b.amount=d?Number(d):0;amount.value=Number(d||0).toLocaleString("es-AR");saveBillData();updateBillTotals();renderShareCells()});
+  const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?normalizedBillAmount(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{const d=digits(amount.value);b.amount=d?parseInt(d,10):0;amount.value=Number(d||0).toLocaleString("es-AR");saveBillData();updateBillTotals();renderShareCells()});
   const shares=create("div","share-list");shares.dataset.billId=b.id;
   const del=create("button","btn outline small","×");del.setAttribute("aria-label","Eliminar servicio");del.addEventListener("click",()=>{if(confirm("¿Eliminar "+b.name+"?")){bills=bills.filter(x=>x.id!==b.id);saveBillData();renderBills()}});
   td1.append(name);td2.append(amount);td3.className="share-cell";td4.className="share-cell";td5.className="share-cell";
@@ -1390,11 +1392,18 @@ $("editPayersBtn").addEventListener("click",()=>{
 $("savePayersBtn").addEventListener("click",()=>{if(savePayerAssignments()){$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";}});
 $("cancelPayersBtn").addEventListener("click",()=>{$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";renderPayerEditor();});
 function normalizedBillAmount(value){
- const n=Number(value);
+ const raw=String(value??"").trim();
+ if(!raw)return 0;
+ let n;
+ if(/^\d{1,3}\.\d{1,2}$/.test(raw)){
+  // Legacy numeric serialization: 7.6 was intended to mean $7,600.
+  n=Number(raw)*1000;
+ }else{
+  // Argentine formatted values such as "7.600" or "12.500" are thousands.
+  const digitsOnly=raw.replace(/[^\d]/g,"");
+  n=Number(digitsOnly||0);
+ }
  if(!Number.isFinite(n)||n<=0)return 0;
- // Argentine bills are entered in whole pesos. A fractional legacy value such as 7.6
- // means the user entered "7.600" and an older parser treated the dot as decimal.
- if(!Number.isInteger(n) && Math.abs(n)<1000) return Math.round(n*1000);
  return Math.round(n);
 }
 function normalizeBillAmounts(){
@@ -1403,7 +1412,9 @@ function normalizeBillAmounts(){
 function distribution(b){
  const amount=normalizedBillAmount(b.amount);
  const p=defaultPercentagesForBill(b);
- return {laura:amount*p.laura/100,ferchu:amount*p.ferchu/100,belu:amount*p.belu/100};
+ const laura=Math.round(amount*p.laura/100);
+ const ferchu=Math.round(amount*p.ferchu/100);
+ return {laura,ferchu,belu:amount-laura-ferchu};
 }
 function updateBillTotals(){
  $("billTotal").textContent=money(bills.reduce((s,b)=>s+normalizedBillAmount(b.amount),0));renderPeople()
