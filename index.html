@@ -902,6 +902,7 @@ input,select,textarea{font-size:16px!important}
 #page-expenses #expenseList .actions{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:6px!important}
 </style>
 \n<!-- GASTOS 2.0 FIX REPARTO 2026-12-25 -->
+<!-- GASTOS 2.0 REPARTO LIVE-FIELD FIX 2026-12-25 -->
 </head>
 <body>
 <div class="app">
@@ -1092,7 +1093,11 @@ $("saveExpensesBtn").addEventListener("click",()=>{
  notice.textContent="✓ Gastos guardados en este navegador.";
  setTimeout(()=>{notice.textContent=""},3000);
 });
-function saveBillData(){normalizeBillAmounts();saveBillMonth()}
+function saveBillData(){
+ const rows=Array.from(document.querySelectorAll("#billRows tr"));
+ rows.forEach((row,index)=>{const input=row.querySelector(".money-input");if(bills[index]&&input)bills[index].amount=parseVisibleBillAmount(input.value);});
+ normalizeBillAmounts();saveBillMonth();
+}
 // Guardado adicional al salir o al mandar la app al segundo plano.
 window.addEventListener("pagehide",()=>{saveExpenses();saveBillData()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){saveExpenses();saveBillData()}});
@@ -1231,12 +1236,12 @@ function renderBills(){
  bills.forEach((b,index)=>{
   const tr=create("tr"),td1=create("td"),td2=create("td"),td3=create("td"),td4=create("td"),td5=create("td"),td6=create("td");
   const name=create("input","name-input");name.value=b.name;name.setAttribute("aria-label","Nombre del servicio");name.addEventListener("change",()=>{b.name=name.value.trim()||"SERVICIO";saveBillData();renderBills()});
-  const amount=create("input","money-input");amount.inputMode="numeric";amount.value=b.amount?normalizedBillAmount(b.amount).toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{
-   const digitsOnly=String(amount.value||"").replace(/[^\d]/g,"");
-   b.amount=digitsOnly?parseInt(digitsOnly,10):0;
-   saveBillData();
-   updateBillTotals();
+  const amount=create("input","money-input");amount.inputMode="numeric";b.amount=parseVisibleBillAmount(amount.value);
+   amount.value=b.amount?b.amount.toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{
+   b.amount=parseVisibleBillAmount(amount.value);
    renderShareCells();
+   updateBillTotals();
+   saveBillData();
   });
   amount.addEventListener("blur",()=>{
    amount.value=b.amount?normalizedBillAmount(b.amount).toLocaleString("es-AR"):"";
@@ -1286,23 +1291,23 @@ function formatShareAmount(value){
  return Math.round(Number(value)||0).toLocaleString("es-AR",{maximumFractionDigits:0});
 }
 function renderShareCells(){
- document.querySelectorAll("#billRows .share-list").forEach(box=>{
-  const bill=bills.find(item=>String(item.id)===String(box.dataset.billId));
-  if(!bill)return;
-  const person=box.dataset.person;
-  const amount=normalizedBillAmount(bill.amount);
-  const pct=defaultPercentagesForBill(bill);
-  const laura=Math.round(amount*percentageNumber(pct.laura)/100);
-  const ferchu=Math.round(amount*percentageNumber(pct.ferchu)/100);
-  const belu=amount-laura-ferchu;
-  const shares={laura,ferchu,belu};
-  const share=shares[person]||0;
-  box.textContent=share>0?formatShareAmount(share):"—";
-  box.style.whiteSpace="nowrap";
-  box.style.textAlign="center";
-  box.style.display="block";
-  box.style.width="100%";
-  box.style.overflow="visible";
+ const rows=Array.from(document.querySelectorAll("#billRows tr"));
+ rows.forEach((row,index)=>{
+  const bill=bills[index];if(!bill)return;
+  const input=row.querySelector(".money-input");
+  const amount=input?parseVisibleBillAmount(input.value):parseVisibleBillAmount(bill.amount);
+  bill.amount=amount;
+  const split=billSplitFromAmount(amount,bill);
+  [["laura",split.laura],["ferchu",split.ferchu],["belu",split.belu]].forEach(([person,value])=>{
+   const cell=row.querySelector('.share-list[data-person="'+person+'"]');
+   if(!cell)return;
+   cell.textContent=value>0?Math.round(value).toLocaleString("es-AR",{maximumFractionDigits:0}):"—";
+   cell.style.whiteSpace="nowrap";
+   cell.style.textAlign="center";
+   cell.style.display="block";
+   cell.style.width="100%";
+   cell.style.overflow="visible";
+  });
  });
 }
 function defaultPercentagesForBill(b){
@@ -1409,7 +1414,7 @@ $("editPayersBtn").addEventListener("click",()=>{
 });
 $("savePayersBtn").addEventListener("click",()=>{if(savePayerAssignments()){$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";}});
 $("cancelPayersBtn").addEventListener("click",()=>{$("payerEditor").classList.add("hide");$("editPayersBtn").textContent="⚙️ Editar quién paga";renderPayerEditor();});
-function normalizedBillAmount(value){
+function parseVisibleBillAmount(value){
  if(value===null||value===undefined||value==="")return 0;
  if(typeof value==="number"){
   if(!Number.isFinite(value)||value<=0)return 0;
@@ -1417,27 +1422,42 @@ function normalizedBillAmount(value){
  }
  const raw=String(value).trim();
  if(!raw)return 0;
+ // User-facing fields use Argentine grouping: 7.600 means 7600 pesos.
  return Number(raw.replace(/[^\d]/g,""))||0;
 }
+function normalizedBillAmount(value){return parseVisibleBillAmount(value);}
 function normalizeBillAmounts(){
- bills=bills.map(b=>({...b,amount:normalizedBillAmount(b.amount)}));
+ bills=bills.map(b=>({...b,amount:parseVisibleBillAmount(b.amount)}));
 }
 function percentageNumber(value){
  let n=Number(String(value??0).replace(",","."));
  if(!Number.isFinite(n))return 0;
- if(n>0 && n<=1)n*=100;
+ if(n>0&&n<=1)n*=100;
  return Math.max(0,Math.min(100,n));
 }
-function distribution(b){
- const amount=normalizedBillAmount(b.amount);
+function billSplitFromAmount(amount,b){
+ const total=parseVisibleBillAmount(amount);
  const p=defaultPercentagesForBill(b);
- const laura=Math.round(amount*percentageNumber(p.laura)/100);
- const ferchu=Math.round(amount*percentageNumber(p.ferchu)/100);
- const belu=amount-laura-ferchu;
- return {laura,ferchu,belu};
+ const laura=Math.round(total*percentageNumber(p.laura)/100);
+ const ferchu=Math.round(total*percentageNumber(p.ferchu)/100);
+ const belu=total-laura-ferchu;
+ return {laura,ferchu,belu,total};
+}
+function distribution(b){
+ return billSplitFromAmount(b.amount,b);
 }
 function updateBillTotals(){
- $("billTotal").textContent=money(bills.reduce((s,b)=>s+normalizedBillAmount(b.amount),0));renderPeople()
+ const rows=Array.from(document.querySelectorAll("#billRows tr"));
+ let total=0;
+ rows.forEach((row,index)=>{
+  const input=row.querySelector(".money-input");
+  const bill=bills[index];
+  const amount=input?parseVisibleBillAmount(input.value):parseVisibleBillAmount(bill?.amount);
+  if(bill)bill.amount=amount;
+  total+=amount;
+ });
+ $("billTotal").textContent=money(total);
+ renderPeople();
 }
 function renderPeople(){
  const sums={laura:0,ferchu:0,belu:0};bills.forEach(b=>{const d=distribution(b);sums.laura+=d.laura;sums.ferchu+=d.ferchu;sums.belu+=d.belu});
