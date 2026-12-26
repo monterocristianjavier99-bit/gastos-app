@@ -903,6 +903,7 @@ input,select,textarea{font-size:16px!important}
 </style>
 \n<!-- GASTOS 2.0 FIX REPARTO 2026-12-25 -->
 <!-- GASTOS 2.0 REPARTO LIVE-FIELD FIX 2026-12-25 -->
+<!-- GASTOS 2.0 FACTURAS REPARTO FIX 2026-12-25-B -->
 </head>
 <body>
 <div class="app">
@@ -1236,10 +1237,10 @@ function renderBills(){
  bills.forEach((b,index)=>{
   const tr=create("tr"),td1=create("td"),td2=create("td"),td3=create("td"),td4=create("td"),td5=create("td"),td6=create("td");
   const name=create("input","name-input");name.value=b.name;name.setAttribute("aria-label","Nombre del servicio");name.addEventListener("change",()=>{b.name=name.value.trim()||"SERVICIO";saveBillData();renderBills()});
-  const amount=create("input","money-input");amount.inputMode="numeric";b.amount=parseVisibleBillAmount(amount.value);
+  const amount=create("input","money-input");amount.type="text";amount.inputMode="numeric";amount.autocomplete="off";
+   b.amount=parseVisibleBillAmount(b.amount);
    amount.value=b.amount?b.amount.toLocaleString("es-AR"):"";amount.placeholder="0";amount.setAttribute("aria-label","Importe total de "+b.name);amount.addEventListener("input",()=>{
    b.amount=parseVisibleBillAmount(amount.value);
-   renderShareCells();
    updateBillTotals();
    saveBillData();
   });
@@ -1418,12 +1419,15 @@ function parseVisibleBillAmount(value){
  if(value===null||value===undefined||value==="")return 0;
  if(typeof value==="number"){
   if(!Number.isFinite(value)||value<=0)return 0;
+  // Legacy fractional numeric values such as 7.6 represent $7,600.
   return Math.round(Number.isInteger(value)?value:(value<1000?value*1000:value));
  }
- const raw=String(value).trim();
+ const raw=String(value).trim().replace(/\s/g,"");
  if(!raw)return 0;
- // User-facing fields use Argentine grouping: 7.600 means 7600 pesos.
- return Number(raw.replace(/[^\d]/g,""))||0;
+ // Input is Argentine currency: dots/commas are grouping or decimal marks,
+ // so strip them and retain only the digits the user typed.
+ const digits=raw.replace(/[^\d]/g,"");
+ return Number(digits)||0;
 }
 function normalizedBillAmount(value){return parseVisibleBillAmount(value);}
 function normalizeBillAmounts(){
@@ -1444,25 +1448,49 @@ function billSplitFromAmount(amount,b){
  return {laura,ferchu,belu,total};
 }
 function distribution(b){
- return billSplitFromAmount(b.amount,b);
+ const total=parseVisibleBillAmount(b.amount);
+ const p=defaultPercentagesForBill(b);
+ const laura=Math.round(total*percentageNumber(p.laura)/100);
+ const ferchu=Math.round(total*percentageNumber(p.ferchu)/100);
+ return {laura,ferchu,belu:total-laura-ferchu,total};
 }
 function updateBillTotals(){
  const rows=Array.from(document.querySelectorAll("#billRows tr"));
  let total=0;
  rows.forEach((row,index)=>{
   const input=row.querySelector(".money-input");
-  const bill=bills[index];
-  const amount=input?parseVisibleBillAmount(input.value):parseVisibleBillAmount(bill?.amount);
-  if(bill)bill.amount=amount;
+  if(!bills[index])return;
+  const amount=input?parseVisibleBillAmount(input.value):parseVisibleBillAmount(bills[index].amount);
+  bills[index].amount=amount;
   total+=amount;
+  const split=distribution(bills[index]);
+  [["laura",split.laura],["ferchu",split.ferchu],["belu",split.belu]].forEach(([person,value])=>{
+   const cell=row.querySelector('.share-list[data-person="'+person+'"]');
+   if(cell)cell.textContent=value>0?Math.round(value).toLocaleString("es-AR"):"—";
+  });
  });
  $("billTotal").textContent=money(total);
- renderPeople();
+ const sums={laura:0,ferchu:0,belu:0};
+ bills.forEach(b=>{const d=distribution(b);sums.laura+=d.laura;sums.ferchu+=d.ferchu;sums.belu+=d.belu;});
+ const box=$("peopleSummary");
+ if(box){
+  box.replaceChildren();
+  [["LAURA",sums.laura],["FERCHU",sums.ferchu],["BELU + KIKI",sums.belu]].forEach(([name,value])=>{
+   const row=create("div","person-row");
+   row.append(create("div","person-label",name),create("div","person-value",money(value)));
+   box.append(row);
+  });
+ }
 }
 function renderPeople(){
- const sums={laura:0,ferchu:0,belu:0};bills.forEach(b=>{const d=distribution(b);sums.laura+=d.laura;sums.ferchu+=d.ferchu;sums.belu+=d.belu});
- const box=$("peopleSummary");box.replaceChildren();
- [["LAURA",sums.laura],["FERCHU",sums.ferchu],["BELU + KIKI",sums.belu]].forEach(([name,value])=>{const r=create("div","person-row"),l=create("div","person-label",name),v=create("div","person-value",money(value));r.append(l,v);box.append(r)});
+ const sums={laura:0,ferchu:0,belu:0};
+ bills.forEach(b=>{const d=distribution(b);sums.laura+=d.laura;sums.ferchu+=d.ferchu;sums.belu+=d.belu;});
+ const box=$("peopleSummary");if(!box)return;box.replaceChildren();
+ [["LAURA",sums.laura],["FERCHU",sums.ferchu],["BELU + KIKI",sums.belu]].forEach(([name,value])=>{
+  const row=create("div","person-row");
+  row.append(create("div","person-label",name),create("div","person-value",money(value)));
+  box.append(row);
+ });
 }
 $("addBill").addEventListener("click",()=>{const id="bill-"+Date.now();bills.push({id,name:"NUEVO SERVICIO",amount:0,rule:"custom",percentages:{laura:100,ferchu:0,belu:0}});saveBillData();renderBills()});
 $("prevBillMonth").addEventListener("click",()=>selectBillMonth(billMonthMove(activeBillMonth,-1)));
